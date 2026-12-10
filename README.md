@@ -181,12 +181,15 @@ Here is exactly what happens under the hood when you use the app:
 If you wish to build the application from source or contribute to the project:
 
 ### Prerequisites & Setup
-1. Ensure your Moto Buds are paired and connected to your Linux machine via standard OS Bluetooth settings.
+1. Ensure your Moto Buds are paired and connected to your Linux machine via standard OS Bluetooth settings. The app auto-detects connected earbuds whose name contains "Moto", so no MAC address needs to be configured.
 2. Install the necessary Node modules for the Electron frontend:
    ```bash
    npm install
    ```
-3. The Python backend scripts rely purely on standard libraries (`socket`, `struct`, `binascii`, `subprocess`, `json`), so no external `pip` packages are necessary.
+3. The Python backend scripts rely purely on standard libraries (`socket`, `struct`, `binascii`, `subprocess`, `json`), so no external `pip` packages are necessary. Python 3 must be on your `PATH` (`python3`); optionally create a `.venv`, which the dev build prefers when present:
+   ```bash
+   python3 -m venv .venv
+   ```
 
 ### Start the Application
 Simply run:
@@ -205,6 +208,16 @@ npm run dist:linux
 To ensure the SPP parser logic is robust and doesn't drop asynchronous packets, we have a mock local test server that mimics the exact Moto Buds PDU flow. You can run the full automated integration test without your earbuds being physically present:
 
 ```bash
-source .venv/bin/activate
-python backend/test_integration.py
+npm test
+```
+
+## Troubleshooting
+
+**The app says no paired Moto Buds were found.**
+Pair and connect the earbuds in your OS Bluetooth settings first (`bluetoothctl connect <MAC>`), then click Connect again. Verify with `bluetoothctl devices Connected`.
+
+**The app cannot find my earbuds even though they are connected.**
+Your model's Bluetooth name may not contain "Moto". Set the address explicitly:
+```bash
+MOTO_BUDS_MAC=AA:BB:CC:DD:EE:FF npm run dev
 ```

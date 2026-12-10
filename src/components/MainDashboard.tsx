@@ -148,6 +148,8 @@ export const MainDashboard = () => {
               className={`anc-pill-btn ${ancMode === 0 ? 'active' : ''}`} 
               onClick={() => setAncMode(0, 0)}
               onMouseEnter={() => setHoveredMode(0)}
+              aria-label="Noise control off"
+              aria-pressed={ancMode === 0}
             >
               <EarOff size={20} />
             </button>
@@ -156,6 +158,8 @@ export const MainDashboard = () => {
               className={`anc-pill-btn ${ancMode === 2 ? 'active' : ''}`} 
               onClick={() => setAncMode(2, 0)}
               onMouseEnter={() => setHoveredMode(2)}
+              aria-label="Transparency"
+              aria-pressed={ancMode === 2}
             >
               <Sun size={20} />
             </button>
@@ -164,6 +168,8 @@ export const MainDashboard = () => {
               className={`anc-pill-btn ${ancMode === 1 ? 'active' : ''}`} 
               onClick={() => setAncMode(1, 1)}
               onMouseEnter={() => setHoveredMode(1)}
+              aria-label="Noise cancellation"
+              aria-pressed={ancMode === 1}
             >
               <Target size={20} />
             </button>

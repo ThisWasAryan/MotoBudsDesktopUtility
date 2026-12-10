@@ -18,6 +18,7 @@ declare global {
     api: {
       motoCommand: (args: any) => Promise<{ status: string, message?: string, data?: any, raw?: string }>;
       startDaemon: () => Promise<{ status: string, message?: string }>;
+      detectDevice: () => Promise<{ mac: string, name: string } | null>;
       onMotoEvent: (callback: any) => void;
       removeMotoEventListener: (callback: any) => void;
       setMinimizeToTray?: (enabled: boolean) => void;
@@ -104,6 +105,14 @@ function App() {
     // Sync initial settings with main process
     if (window.api && window.api.setMinimizeToTray) {
       window.api.setMinimizeToTray(useDeviceStore.getState().minimizeToTray);
+    }
+
+    // Tell the user up front whether their buds are visible to the app.
+    if (window.api && window.api.detectDevice) {
+      window.api.detectDevice().then((device) => {
+        if (device) setStatusMsg(`${device.name} found. Click Connect to start.`);
+        else setStatusMsg('No paired Moto Buds found. Pair them in your Bluetooth settings first.');
+      }).catch(() => {});
     }
 
     const handleMotoEvent = (_event: any, payload: any) => {

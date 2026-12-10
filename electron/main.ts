@@ -1,14 +1,33 @@
 import { app, BrowserWindow, ipcMain, Tray, Menu } from 'electron';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { spawn } from 'child_process';
+import { spawn, execFile } from 'child_process';
+import { promisify } from 'util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const execFileAsync = promisify(execFile);
 
 process.env.APP_ROOT = path.join(__dirname, '..');
-process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL 
-  ? path.join(process.env.APP_ROOT, 'public') 
-  : path.join(process.env.APP_ROOT, 'dist');
+
+// Finds the paired Moto Buds in the OS, so no MAC needs to be hard-coded.
+// MOTO_BUDS_MAC overrides detection for unusual setups.
+async function detectBuds(): Promise<{ mac: string; name: string } | null> {
+  const override = process.env.MOTO_BUDS_MAC?.trim();
+  if (override) return { mac: override, name: 'Moto Buds (MOTO_BUDS_MAC)' };
+  if (process.platform !== 'linux') return null;
+
+  try {
+    const { stdout } = await execFileAsync('bluetoothctl', ['devices', 'Connected'], { timeout: 5000 });
+    for (const line of stdout.split('\n')) {
+      const match = line.match(/^Device ([0-9A-F:]{17})\s+(.+)$/i);
+      if (match && /moto/i.test(match[2])) return { mac: match[1].toUpperCase(), name: match[2].trim() };
+    }
+  } catch (e) {
+    console.error('bluetoothctl device detection failed', e);
+  }
+  return null;
+}
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -17,9 +36,15 @@ let isQuitting = false;
 let trayData = { battery: { left: null, right: null, case: null, inCaseL: false, inCaseR: false }, ancMode: 0, inEarL: false, inEarR: false };
 let pythonDaemon: any = null;
 
-
-app.commandLine.appendSwitch('enable-web-bluetooth', 'true');
-app.commandLine.appendSwitch('enable-experimental-web-platform-features', 'true');
+// A second instance would spawn a second daemon and fight over the RFCOMM port.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    mainWindow?.show();
+    mainWindow?.focus();
+  });
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -33,13 +58,14 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      experimentalFeatures: true,
     },
   });
 
-  mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
-    console.log(`[Renderer Console] ${message} (line ${line} in ${sourceId})`);
-  });
+  if (process.env.VITE_DEV_SERVER_URL) {
+    mainWindow.webContents.on('console-message', (event) => {
+      console.log(`[Renderer Console] ${event.message} (line ${event.lineNumber} in ${event.sourceId})`);
+    });
+  }
 
   mainWindow.on('ready-to-show', () => {
     mainWindow?.show();
@@ -96,7 +122,7 @@ app.whenReady().then(() => {
       { label: 'Transparency', type: 'radio', checked: ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
       { label: 'Off', type: 'radio', checked: ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
       { type: 'separator' },
-      { label: 'Open MotoBudsController', click: () => mainWindow?.show() },
+      { label: 'Open Moto Buds Utility', click: () => mainWindow?.show() },
       { label: 'Quit', click: () => { isQuitting = true; app.quit(); } }
     ]);
     tray.setContextMenu(contextMenu);
@@ -123,40 +149,62 @@ app.whenReady().then(() => {
     }
   }
 
+  ipcMain.handle('detect-device', () => detectBuds());
 
-  if (process.platform === 'linux') {
-     try {
-        spawn('bluetoothctl', ['trust', '54:84:50:92:78:AE'], { stdio: 'ignore' });
-     } catch (e) {
-        console.error("Failed to trust device", e);
-     }
-  }
+  ipcMain.handle('start-daemon', async () => {
+    if (pythonDaemon) return { status: 'success', message: 'Daemon already running' };
 
-  ipcMain.handle('start-daemon', async (event) => {
+    const buds = await detectBuds();
+    if (!buds) {
+      return {
+        status: 'error',
+        message: 'No paired Moto Buds found. Pair them in your Bluetooth settings and make sure they are connected, then try again.'
+      };
+    }
+
+    // Trusting the device keeps BlueZ from dropping the SPP link on resume.
+    if (process.platform === 'linux' && buds.mac !== '127.0.0.1') {
+      spawn('bluetoothctl', ['trust', buds.mac], { stdio: 'ignore' });
+    }
+
+    const venvPython = path.join(process.env.APP_ROOT!, '.venv/bin/python');
+    const pythonPath = app.isPackaged || !fs.existsSync(venvPython) ? 'python3' : venvPython;
+    const scriptPath = app.isPackaged ? path.join(process.resourcesPath, 'backend/moto_control.py') : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
+    const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT;
+
     return new Promise((resolve) => {
-      if (pythonDaemon) {
-        resolve({ status: 'success', message: 'Daemon already running' });
-        return;
-      }
-      
-      const pythonPath = app.isPackaged ? 'python3' : path.join(process.env.APP_ROOT!, '.venv/bin/python');
-      const scriptPath = app.isPackaged ? path.join(process.resourcesPath, 'backend/moto_control.py') : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
-      const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT;
-      
-      pythonDaemon = spawn(pythonPath, [scriptPath, '--daemon', '--json'], { cwd: cwdPath });
-      
+      let settled = false;
+      const finish = (result: any) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        resolve(result);
+      };
+
+      // Without this the Connect button spins forever when the daemon cannot start.
+      const timeout = setTimeout(() => {
+        finish({ status: 'error', message: `Timed out connecting to ${buds.name} (${buds.mac}).` });
+        pythonDaemon?.kill();
+      }, 30000);
+
+      pythonDaemon = spawn(pythonPath, [scriptPath, '--daemon', '--json', '--mac', buds.mac], { cwd: cwdPath });
+
+      pythonDaemon.on('error', (err: Error) => {
+        finish({ status: 'error', message: `Failed to start Python backend: ${err.message}` });
+        pythonDaemon = null;
+      });
+
       pythonDaemon.stdout.on('data', (data: Buffer) => {
          const str = data.toString();
          const lines = str.split('\n').filter(l => l.trim().length > 0);
          for (const line of lines) {
             try {
                const payload = JSON.parse(line);
-               // If it's the initial connection status, resolve the promise
                if (payload.type === 'status' && payload.status === 'connected') {
-                  resolve({ status: 'success' });
+                  finish({ status: 'success' });
                } else if (payload.type === 'error') {
                   console.error('Python daemon error:', payload.message);
-                  resolve({ status: 'error', message: payload.message });
+                  finish({ status: 'error', message: payload.message });
                }
                
                // Route all events to frontend (including status and errors for reconnect logic)
@@ -176,6 +224,7 @@ app.whenReady().then(() => {
       pythonDaemon.on('close', (code: number) => {
          console.log(`Python daemon exited with code ${code}`);
          pythonDaemon = null;
+         finish({ status: 'error', message: 'Python backend exited before connecting.' });
          if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
             mainWindow.webContents.send('moto-event', { type: 'error', message: 'Connection lost. Device disconnected.' });
          }
@@ -211,15 +260,11 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  pythonDaemon?.kill();
+  pythonDaemon = null;
 });
 
 app.on('window-all-closed', () => {
-  // Kill daemon if running
-  try {
-     const { execSync } = require('child_process');
-     execSync('pkill -f moto_control.py.*--daemon');
-  } catch(e) {}
-  
   if (process.platform !== 'darwin') {
     app.quit();
   }

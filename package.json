@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "python3 backend/test_integration.py",
     "preview": "vite preview",
     "dist:win": "tsc -b && vite build && electron-builder --win -c.extraMetadata.main=dist-electron/main.js",
     "dist:linux": "tsc -b && vite build && electron-builder --linux -c.extraMetadata.main=dist-electron/main.js"
