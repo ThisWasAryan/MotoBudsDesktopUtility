@@ -1,9 +1,25 @@
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Ear, Headphones, BellRing, ChevronRight } from 'lucide-react';
+import { Ear, Headphones, BellRing, ChevronRight, Bluetooth } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const MoreMenu = () => {
-  const { modelId, inEarFeatureEnabled, setInEarFeature, setCurrentView, minimizeToTray, setMinimizeToTray } = useDeviceStore();
+  const {
+    modelId,
+    inEarFeatureEnabled,
+    setInEarFeature,
+    setCurrentView,
+    minimizeToTray,
+    setMinimizeToTray,
+    registeredDevice,
+    requestReregister,
+  } = useDeviceStore();
+
+  const handleReregisterMac = async () => {
+    if (window.api?.stopDaemon) {
+      await window.api.stopDaemon().catch(() => {});
+    }
+    requestReregister();
+  };
 
   return (
     <motion.div 
@@ -74,6 +90,29 @@ export const MoreMenu = () => {
             <div className="setting-text">
               <span className="setting-title">Find My Device</span>
               <span className="setting-desc">Ring lost earbuds</span>
+            </div>
+          </div>
+          <ChevronRight size={20} color="var(--text-3)" />
+        </div>
+
+        {/* Re-register MAC ID */}
+        <div
+          className="setting-row"
+          data-testid="reregister-mac-row"
+          onClick={handleReregisterMac}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="setting-info">
+            <div className="setting-icon">
+              <Bluetooth size={18} />
+            </div>
+            <div className="setting-text">
+              <span className="setting-title">Re-register MAC ID</span>
+              <span className="setting-desc">
+                {registeredDevice
+                  ? `Current: ${registeredDevice.name} (${registeredDevice.mac})`
+                  : 'Pick and register a different Bluetooth device'}
+              </span>
             </div>
           </div>
           <ChevronRight size={20} color="var(--text-3)" />
