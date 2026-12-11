@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDeviceStore } from './store/useDeviceStore';
 import { Loader2, Check, RefreshCw, Bluetooth } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -39,6 +39,8 @@ declare global {
       setMinimizeToTray?: (enabled: boolean) => void;
       updateTrayTooltip?: (text: string) => void;
       updateTrayMenu?: (data: Record<string, unknown>) => void;
+      onTrayAction?: (callback: (event: unknown, action: 'connect' | 'disconnect') => void) => void;
+      removeTrayActionListener?: (callback: (event: unknown, action: 'connect' | 'disconnect') => void) => void;
     };
   }
 }
@@ -67,6 +69,10 @@ function App() {
   const [isRefreshingDevices, setIsRefreshingDevices] = useState(false);
   const [connectingBtMac, setConnectingBtMac] = useState<string | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
+  const [showManualMac, setShowManualMac] = useState(false);
+  const [manualMacInput, setManualMacInput] = useState('');
+  const connectingRef = useRef(false);
+  const autoConnectRanRef = useRef(false);
 
   const loadBluetoothDevices = useCallback(async () => {
     if (!window.api?.listBluetoothDevices) return;
@@ -126,6 +132,10 @@ function App() {
       setStatusMsg('Electron API missing. Please restart the app.');
       return;
     }
+    if (connectingRef.current || useDeviceStore.getState().connected) {
+      return;
+    }
+    connectingRef.current = true;
     setConnectionSuccess(false);
     setIsInitializing(true);
     setStatusMsg('Connecting...');
@@ -149,22 +159,26 @@ function App() {
         await window.api.motoCommand({ op: 'battery' });
 
         setTimeout(() => {
+          connectingRef.current = false;
           setIsInitializing(false);
           setConnectionSuccess(false);
           setConnected(true);
         }, 1200);
       } else if (daemonRes.needsRegistration) {
+        connectingRef.current = false;
         setIsInitializing(false);
         setConnectionSuccess(false);
         setIsRegisteringDevice(true);
         disconnect();
       } else {
+        connectingRef.current = false;
         setStatusMsg(daemonRes.message || 'Connection failed. You might be connected to two devices at once — please disconnect from your other device and try again.');
         setIsInitializing(false);
         setConnectionSuccess(false);
         disconnect();
       }
     } catch (err) {
+      connectingRef.current = false;
       const message = err instanceof Error ? err.message : String(err);
       setStatusMsg(`Connection error: ${message}`);
       setIsInitializing(false);
@@ -185,23 +199,43 @@ function App() {
   }, [isRegisteringDevice, connected, loadBluetoothDevices]);
 
   useEffect(() => {
+    let cancelled = false;
     if (window.api?.setMinimizeToTray) {
       window.api.setMinimizeToTray(useDeviceStore.getState().minimizeToTray);
     }
 
     if (window.api?.getRegisteredDevice) {
-      window.api.getRegisteredDevice().then((device) => {
+      window.api.getRegisteredDevice().then(async (device) => {
+        if (cancelled) return;
         if (device) {
           setRegisteredDevice(device);
           setIsRegisteringDevice(false);
           setStatusMsg(`${device.name} (${device.mac}) ready. Click Connect to start.`);
+
+          if (useDeviceStore.getState().autoConnect && !autoConnectRanRef.current) {
+            autoConnectRanRef.current = true;
+            try {
+              const res = window.api.listBluetoothDevices
+                ? await window.api.listBluetoothDevices()
+                : { devices: [] };
+              if (cancelled) return;
+              const listed = res.devices?.find((d) => d.mac === device.mac);
+              if (!listed || listed.connected) {
+                await connectDevice();
+              } else {
+                setStatusMsg(`Auto-connect waiting: ${device.name} (${device.mac}) is not connected over Bluetooth yet.`);
+              }
+            } catch {
+              if (!cancelled) await connectDevice();
+            }
+          }
         } else {
           setRegisteredDevice(null);
           setIsRegisteringDevice(true);
           setStatusMsg('Select a Bluetooth device to register its MAC address.');
         }
       }).catch(() => {
-        setIsRegisteringDevice(true);
+        if (!cancelled) setIsRegisteringDevice(true);
       });
     }
 
@@ -239,6 +273,7 @@ function App() {
             console.warn('Daemon reported a connection drop. Waiting for background reconnect...');
             setStatusMsg('Device rebooting to switch codecs. Please wait...');
           } else {
+            connectingRef.current = false;
             setStatusMsg(`Connection error: ${msg}`);
             setIsInitializing(false);
             setConnectionSuccess(false);
@@ -250,8 +285,26 @@ function App() {
       }
     };
 
+    const handleTrayAction = (_event: unknown, action: 'connect' | 'disconnect') => {
+      if (action === 'connect') {
+        if (!useDeviceStore.getState().connected && useDeviceStore.getState().registeredDevice) {
+          setIsRegisteringDevice(false);
+          void connectDevice();
+        }
+      } else if (action === 'disconnect') {
+        const reg = useDeviceStore.getState().registeredDevice;
+        setIsInitializing(false);
+        setConnectionSuccess(false);
+        disconnect();
+        setStatusMsg(reg ? `${reg.name} (${reg.mac}) disconnected.` : 'Disconnected.');
+      }
+    };
+
     if (window.api?.onMotoEvent) {
       window.api.onMotoEvent(handleMotoEvent);
+    }
+    if (window.api?.onTrayAction) {
+      window.api.onTrayAction(handleTrayAction);
     }
 
     (window as unknown as { sendOpcodeToDevice?: (opcode: number, payload: number[]) => Promise<void> }).sendOpcodeToDevice = async (opcode: number, payload: number[]) => {
@@ -264,11 +317,15 @@ function App() {
     };
 
     return () => {
+      cancelled = true;
       if (window.api?.removeMotoEventListener) {
         window.api.removeMotoEventListener(handleMotoEvent);
       }
+      if (window.api?.removeTrayActionListener) {
+        window.api.removeTrayActionListener(handleTrayAction);
+      }
     };
-  }, [disconnect, parseAndInjectPDU, setIsRegisteringDevice, setRegisteredDevice]);
+  }, [connectDevice, disconnect, parseAndInjectPDU, setIsRegisteringDevice, setRegisteredDevice]);
 
   const handleConnectBluetooth = async (mac: string) => {
     if (!window.api?.connectBluetoothDevice) return;
@@ -315,6 +372,23 @@ function App() {
     if (connectAfter) {
       await connectDevice();
     }
+  };
+
+  const handleSaveManualMac = async () => {
+    const trimmed = manualMacInput.trim().toUpperCase();
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(trimmed)) {
+      setPickerError('Enter a valid Bluetooth MAC address (e.g. AA:BB:CC:DD:EE:FF).');
+      return;
+    }
+    if (!window.api?.registerDevice) return;
+    setPickerError(null);
+    const saved = await window.api.registerDevice({ mac: trimmed, name: 'Moto Buds' });
+    const reg = saved.device || { mac: trimmed, name: 'Moto Buds' };
+    setRegisteredDevice(reg);
+    setShowManualMac(false);
+    setManualMacInput('');
+    setIsRegisteringDevice(false);
+    setStatusMsg(`${reg.name} (${reg.mac}) registered. Click Connect to start.`);
   };
 
   /* ─── First-Connect / Re-register Device Picker ─── */
@@ -398,6 +472,41 @@ function App() {
           <p className="device-picker-hint">
             If you don&apos;t see your device in the list, please connect your device to the computer first, then click Refresh.
           </p>
+
+          <div className="manual-mac-section">
+            <button
+              type="button"
+              className="manual-mac-toggle"
+              onClick={() => {
+                setShowManualMac((prev) => !prev);
+                setPickerError(null);
+              }}
+            >
+              {showManualMac ? 'Hide manual MAC entry' : 'Or enter MAC address manually'}
+            </button>
+            {showManualMac && (
+              <div className="manual-mac-row">
+                <input
+                  type="text"
+                  className="manual-mac-input"
+                  placeholder="AA:BB:CC:DD:EE:FF"
+                  value={manualMacInput}
+                  onChange={(e) => setManualMacInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleSaveManualMac();
+                  }}
+                  aria-label="Bluetooth MAC address"
+                />
+                <button
+                  type="button"
+                  className="picker-secondary-btn"
+                  onClick={() => void handleSaveManualMac()}
+                >
+                  Save MAC
+                </button>
+              </div>
+            )}
+          </div>
 
           {pickerError && <div className="device-picker-error">{pickerError}</div>}
 

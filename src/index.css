@@ -1530,6 +1530,47 @@ img {
   line-height: 1.45;
 }
 
+.manual-mac-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.manual-mac-toggle {
+  align-self: flex-start;
+  font-size: 11px;
+  color: var(--text-3);
+  text-decoration: underline;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.manual-mac-toggle:hover {
+  color: var(--text-2);
+}
+
+.manual-mac-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.manual-mac-input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.manual-mac-input:focus {
+  border-color: var(--accent);
+}
+
 .device-picker-error {
   font-size: 12px;
   color: var(--danger);

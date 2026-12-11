@@ -1,21 +1,46 @@
 import { create } from 'zustand';
 
+export interface BatteryState {
+  left: number | null;
+  right: number | null;
+  case: number | null;
+  chargingL: boolean;
+  chargingR: boolean;
+  chargingCase: boolean;
+  inCaseL: boolean;
+  inCaseR: boolean;
+}
+
+export interface RegisteredDevice {
+  mac: string;
+  name: string;
+}
+
+export interface SetDevicePayload {
+  modelId: string | null;
+  name: string | null;
+  features: number[];
+  battery: BatteryState;
+}
+
+export interface PduPayload {
+  opcode: number;
+  payload: number[];
+}
+
+type WindowWithDeviceHelpers = Window & {
+  sendOpcodeToDevice?: (opcode: number, payload: number[]) => Promise<void> | void;
+};
+
 export interface DeviceState {
   connected: boolean;
   modelId: string | null;
   name: string | null;
   features: number[];
-  battery: {
-    left: number | null;
-    right: number | null;
-    case: number | null;
-    chargingL: boolean;
-    chargingR: boolean;
-    chargingCase: boolean;
-    inCaseL: boolean;
-    inCaseR: boolean;
-  };
+  battery: BatteryState;
   ancMode: number;
+  ancSubMode: number;
+  eqState?: number;
   eqBands: number[];
   eqPreset: string;
   hiRes: boolean;
@@ -36,17 +61,18 @@ export interface DeviceState {
   currentView: 'main' | 'sound' | 'gestures' | 'more' | 'fit-test' | 'ring-earbuds' | 'equalizer';
   reconnectStatus: 'idle' | 'dropping' | 'reconnecting' | 'success';
   minimizeToTray: boolean;
-  registeredDevice: { mac: string; name: string } | null;
+  autoConnect: boolean;
+  registeredDevice: RegisteredDevice | null;
   isRegisteringDevice: boolean;
-  
+
   // Actions
-  setDevice: (data: any) => void;
+  setDevice: (data: SetDevicePayload) => void;
   setConnected: (status: boolean) => void;
   disconnect: () => void;
-  setRegisteredDevice: (device: { mac: string; name: string } | null) => void;
+  setRegisteredDevice: (device: RegisteredDevice | null) => void;
   setIsRegisteringDevice: (open: boolean) => void;
   requestReregister: () => void;
-  updateStateFromPdu: (pdu: any) => void;
+  updateStateFromPdu: (pdu: PduPayload) => void;
   setAncMode: (mode: number, subMode: number) => void;
   setEqBands: (bands: number[]) => void;
   setEqPreset: (preset: string) => void;
@@ -59,6 +85,7 @@ export interface DeviceState {
   setCurrentView: (view: 'main' | 'sound' | 'gestures' | 'more' | 'fit-test' | 'ring-earbuds' | 'equalizer') => void;
   setReconnectStatus: (status: 'idle' | 'dropping' | 'reconnecting' | 'success') => void;
   setMinimizeToTray: (enabled: boolean) => void;
+  setAutoConnect: (enabled: boolean) => void;
 }
 
 export const useDeviceStore = create<DeviceState>((set, get) => ({
@@ -86,6 +113,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   currentView: 'main',
   reconnectStatus: 'idle',
   minimizeToTray: localStorage.getItem('minimizeToTray') === 'true',
+  autoConnect: localStorage.getItem('autoConnect') === 'true',
   registeredDevice: null,
   isRegisteringDevice: false,
 
@@ -106,7 +134,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     modelId: data.modelId,
     name: data.name,
     features: data.features,
-    battery: data.battery
+    battery: data.battery,
   }),
 
   setConnected: (status) => set({ connected: status }),
@@ -123,28 +151,29 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       case 0: // Profile Version / Firmware Info
         try {
           const str = new TextDecoder().decode(new Uint8Array(pdu.payload));
-          // Strings are likely null-terminated or delimited. Let's just find the first XT... string.
           const match = str.match(/(XT\d{4}-\d)/);
-          
-          let nameStr = "Moto Buds";
-          if (str.toLowerCase().includes("moto buds bass")) nameStr = "Moto Buds Bass";
-          else if (str.toLowerCase().includes("moto buds+")) nameStr = "Moto Buds+";
-          
+
+          let nameStr = 'Moto Buds';
+          if (str.toLowerCase().includes('moto buds bass')) nameStr = 'Moto Buds Bass';
+          else if (str.toLowerCase().includes('moto buds+')) nameStr = 'Moto Buds+';
+
           if (match) {
             return { modelId: match[1], name: nameStr };
-          } else if (nameStr !== "Moto Buds") {
+          } else if (nameStr !== 'Moto Buds') {
             return { name: nameStr };
           }
-        } catch (e) {}
+        } catch (err) {
+          console.error('Failed to decode firmware info PDU:', err);
+        }
         break;
       case 5: // Battery
       case 9: // Battery notification
-      case 11: // Async Battery Notification (from diagnostics)
+      case 11: // Async Battery Notification
         if (pdu.payload.length >= 3) {
           const rawLeft = pdu.payload[0];
           const rawRight = pdu.payload[1];
           const rawCase = pdu.payload[2];
-          
+
           const currentBattery = get().battery;
           return {
             battery: {
@@ -157,7 +186,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               chargingCase: (rawCase & 0x80) > 0,
               inCaseL: (rawLeft & 0x80) > 0 ? true : currentBattery.inCaseL,
               inCaseR: (rawRight & 0x80) > 0 ? true : currentBattery.inCaseR,
-            }
+            },
           };
         }
         break;
@@ -191,22 +220,22 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
         break;
       case 1028:
         if (pdu.payload.length >= 2) {
-           return { 
-              physicallyInEarL: pdu.payload[0] === 1, 
-              physicallyInEarR: pdu.payload[1] === 1 
-           };
+          return {
+            physicallyInEarL: pdu.payload[0] === 1,
+            physicallyInEarR: pdu.payload[1] === 1,
+          };
         }
         break;
       case 1036: // In-Case Status Notification
         if (pdu.payload.length >= 2) {
-           const currentBattery = get().battery;
-           return {
-             battery: {
-               ...currentBattery,
-               inCaseL: pdu.payload[0] === 1,
-               inCaseR: pdu.payload[1] === 1
-             }
-           };
+          const currentBattery = get().battery;
+          return {
+            battery: {
+              ...currentBattery,
+              inCaseL: pdu.payload[0] === 1,
+              inCaseR: pdu.payload[1] === 1,
+            },
+          };
         }
         break;
       case 1024: // Fit Test Start/Stop
@@ -221,24 +250,24 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       case 256: // Get Toggle Configs
       case 261: // Toggle Configs Status Changed
         if (pdu.payload.length >= 16) {
-           const newGestures = { left: {} as Record<number, number>, right: {} as Record<number, number> };
-           for (let i = 0; i < 8; i += 2) {
-              if (pdu.payload[i] !== 0) newGestures.left[pdu.payload[i]] = pdu.payload[i+1];
-           }
-           for (let i = 8; i < 16; i += 2) {
-              if (pdu.payload[i] !== 0) newGestures.right[pdu.payload[i]] = pdu.payload[i+1];
-           }
-           return { gestures: newGestures };
+          const newGestures = { left: {} as Record<number, number>, right: {} as Record<number, number> };
+          for (let i = 0; i < 8; i += 2) {
+            if (pdu.payload[i] !== 0) newGestures.left[pdu.payload[i]] = pdu.payload[i + 1];
+          }
+          for (let i = 8; i < 16; i += 2) {
+            if (pdu.payload[i] !== 0) newGestures.right[pdu.payload[i]] = pdu.payload[i + 1];
+          }
+          return { gestures: newGestures };
         } else if (pdu.payload.length === 3) {
-           const currentGestures = get().gestures;
-           const earbud = pdu.payload[0];
-           const gesture = pdu.payload[1];
-           const func = pdu.payload[2];
-           if (earbud === 0) {
-              return { gestures: { ...currentGestures, left: { ...currentGestures.left, [gesture]: func } } };
-           } else {
-              return { gestures: { ...currentGestures, right: { ...currentGestures.right, [gesture]: func } } };
-           }
+          const currentGestures = get().gestures;
+          const earbud = pdu.payload[0];
+          const gesture = pdu.payload[1];
+          const func = pdu.payload[2];
+          if (earbud === 0) {
+            return { gestures: { ...currentGestures, left: { ...currentGestures.left, [gesture]: func } } };
+          } else {
+            return { gestures: { ...currentGestures, right: { ...currentGestures.right, [gesture]: func } } };
+          }
         }
         break;
     }
@@ -246,91 +275,115 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   }),
 
   setAncMode: (mode, subMode) => {
-    if ((window as any).sendOpcodeToDevice) {
-      (window as any).sendOpcodeToDevice(513, [mode, subMode]);
+    const win = window as WindowWithDeviceHelpers;
+    if (win.sendOpcodeToDevice) {
+      void win.sendOpcodeToDevice(513, [mode, subMode]);
     }
   },
 
   setEqBands: (bands) => {
     set({ eqBands: bands });
-    if ((window as any).api && (window as any).api.motoCommand) {
-      (window as any).api.motoCommand({ op: 'eq', bands });
+    if (window.api?.motoCommand) {
+      void window.api.motoCommand({ op: 'eq', bands });
     }
   },
 
   setEqPreset: (preset) => set({ eqPreset: preset }),
 
   setGameMode: (enabled) => {
-    if ((window as any).sendOpcodeToDevice) {
-      (window as any).sendOpcodeToDevice(783, [enabled ? 1 : 0]);
+    const win = window as WindowWithDeviceHelpers;
+    if (win.sendOpcodeToDevice) {
+      void win.sendOpcodeToDevice(783, [enabled ? 1 : 0]);
     }
   },
 
   setHiRes: (enabled) => {
-    if ((window as any).sendOpcodeToDevice) {
-      (window as any).sendOpcodeToDevice(781, [enabled ? 1 : 0]);
+    const win = window as WindowWithDeviceHelpers;
+    if (win.sendOpcodeToDevice) {
+      void win.sendOpcodeToDevice(781, [enabled ? 1 : 0]);
     }
   },
 
   setInEarFeature: (enabled) => {
     set({ inEarFeatureEnabled: enabled });
-    if ((window as any).sendOpcodeToDevice) {
-      (window as any).sendOpcodeToDevice(1027, [enabled ? 1 : 0]);
+    const win = window as WindowWithDeviceHelpers;
+    if (win.sendOpcodeToDevice) {
+      void win.sendOpcodeToDevice(1027, [enabled ? 1 : 0]);
     }
   },
 
   setVolBoost: (enabled) => {
-    if ((window as any).sendOpcodeToDevice) {
-      (window as any).sendOpcodeToDevice(788, [enabled ? 1 : 0]);
+    const win = window as WindowWithDeviceHelpers;
+    if (win.sendOpcodeToDevice) {
+      void win.sendOpcodeToDevice(788, [enabled ? 1 : 0]);
     }
   },
 
   setFmd: (left, right) => {
     set({ fmdLeft: left, fmdRight: right });
-    if ((window as any).api && (window as any).api.motoCommand) {
-      (window as any).api.motoCommand({ op: 'fmd', left: left ? 1 : 0, right: right ? 1 : 0 });
+    if (window.api?.motoCommand) {
+      void window.api.motoCommand({ op: 'fmd', left: left ? 1 : 0, right: right ? 1 : 0 });
     }
   },
 
   setGestureConfig: (earbud, gestureType, func) => {
-    if ((window as any).api && (window as any).api.motoCommand) {
-      (window as any).api.motoCommand({ op: 'gesture', earbud, gesture: gestureType, func });
+    if (window.api?.motoCommand) {
+      void window.api.motoCommand({ op: 'gesture', earbud, gesture: gestureType, func });
     }
   },
 
   setMinimizeToTray: (enabled) => {
     localStorage.setItem('minimizeToTray', enabled ? 'true' : 'false');
     set({ minimizeToTray: enabled });
-    if ((window as any).api && (window as any).api.setMinimizeToTray) {
-      (window as any).api.setMinimizeToTray(enabled);
+    if (window.api?.setMinimizeToTray) {
+      window.api.setMinimizeToTray(enabled);
     }
+  },
+
+  setAutoConnect: (enabled) => {
+    localStorage.setItem('autoConnect', enabled ? 'true' : 'false');
+    set({ autoConnect: enabled });
   },
 }));
 
 useDeviceStore.subscribe((state, prevState) => {
-  if (state.battery !== prevState.battery || state.ancMode !== prevState.ancMode || state.physicallyInEarL !== prevState.physicallyInEarL || state.physicallyInEarR !== prevState.physicallyInEarR || state.name !== prevState.name) {
-    if ((window as any).api && (window as any).api.updateTrayTooltip) {
-      let tooltip = state.name || "Moto Buds";
-      const b = state.battery;
-      const parts = [
-        `L: ${b.left ?? '--'}%`,
-        `R: ${b.right ?? '--'}%`
-      ];
-      if ((b.inCaseL || b.inCaseR) && b.case !== null) {
-        parts.push(`Case: ${b.case}%`);
+  if (
+    state.connected !== prevState.connected
+    || state.registeredDevice !== prevState.registeredDevice
+    || state.battery !== prevState.battery
+    || state.ancMode !== prevState.ancMode
+    || state.physicallyInEarL !== prevState.physicallyInEarL
+    || state.physicallyInEarR !== prevState.physicallyInEarR
+    || state.name !== prevState.name
+  ) {
+    const deviceLabel = state.name || state.registeredDevice?.name || 'Moto Buds';
+    if (window.api?.updateTrayTooltip) {
+      if (!state.connected) {
+        window.api.updateTrayTooltip(`${deviceLabel} — Disconnected`);
+      } else {
+        let tooltip = deviceLabel;
+        const b = state.battery;
+        const parts = [
+          `L: ${b.left ?? '--'}%`,
+          `R: ${b.right ?? '--'}%`,
+        ];
+        if ((b.inCaseL || b.inCaseR) && b.case !== null) {
+          parts.push(`Case: ${b.case}%`);
+        }
+        tooltip += '\n' + parts.join(' | ');
+        window.api.updateTrayTooltip(tooltip);
       }
-      tooltip += '\n' + parts.join(' | ');
-      
-      (window as any).api.updateTrayTooltip(tooltip);
-      
-      if ((window as any).api.updateTrayMenu) {
-         (window as any).api.updateTrayMenu({
-            battery: state.battery,
-            ancMode: state.ancMode,
-            inEarL: state.physicallyInEarL,
-            inEarR: state.physicallyInEarR
-         });
-      }
+    }
+
+    if (window.api?.updateTrayMenu) {
+      window.api.updateTrayMenu({
+        connected: state.connected,
+        deviceName: deviceLabel,
+        battery: state.battery,
+        ancMode: state.ancMode,
+        inEarL: state.physicallyInEarL,
+        inEarR: state.physicallyInEarR,
+      });
     }
   }
 });

@@ -31,4 +31,10 @@ contextBridge.exposeInMainWorld('api', {
   setMinimizeToTray: (enabled: boolean) => ipcRenderer.send('set-minimize-to-tray', enabled),
   updateTrayTooltip: (text: string) => ipcRenderer.send('update-tray-tooltip', text),
   updateTrayMenu: (data: Record<string, unknown>) => ipcRenderer.send('update-tray-menu', data),
+  onTrayAction: (callback: (event: Electron.IpcRendererEvent, action: 'connect' | 'disconnect') => void) => {
+    ipcRenderer.on('tray-action', callback);
+  },
+  removeTrayActionListener: (callback: (event: Electron.IpcRendererEvent, action: 'connect' | 'disconnect') => void) => {
+    ipcRenderer.removeListener('tray-action', callback);
+  },
 });

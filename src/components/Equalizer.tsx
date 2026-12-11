@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useDeviceStore } from '../store/useDeviceStore';
 import { motion } from 'framer-motion';
 
@@ -7,7 +7,7 @@ const TRACK_HEIGHT = 200;
 const MIN_GAIN = -3;
 const MAX_GAIN = 3;
 
-export const PRESETS: Record<string, number[]> = {
+const PRESETS: Record<string, number[]> = {
   'Flat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   'Bass Boost': [3.0, 2.5, 1.5, 0.5, 0, 0, 0, 0, 0, 0],
   'Brilliant Treble': [0, 0, 0, 0, 0, 0, 0.5, 1.5, 2.5, 3.0],
@@ -19,21 +19,19 @@ export const PRESETS: Record<string, number[]> = {
 
 export const Equalizer = () => {
   const { eqBands, setEqBands, eqPreset, setEqPreset } = useDeviceStore();
-  const [localBands, setLocalBands] = useState<number[]>(eqBands);
-
-  useEffect(() => {
-    setLocalBands(eqBands);
-  }, [eqBands]);
+  const [draftBands, setDraftBands] = useState<number[] | null>(null);
+  const localBands = draftBands ?? eqBands;
 
   const commitBands = useCallback(() => {
     setEqBands(localBands);
+    setDraftBands(null);
   }, [localBands, setEqBands]);
 
   const handlePresetClick = (presetName: string) => {
     setEqPreset(presetName);
     if (presetName !== 'Custom EQ') {
       const newBands = PRESETS[presetName];
-      setLocalBands(newBands);
+      setDraftBands(null);
       setEqBands(newBands);
     }
   };
@@ -58,7 +56,7 @@ export const Equalizer = () => {
     newBands[1] = val * 0.8;
     newBands[2] = val * 0.5;
     newBands[3] = val * 0.2;
-    setLocalBands(newBands);
+    setDraftBands(newBands);
   };
 
   const handleTrebleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,7 +67,7 @@ export const Equalizer = () => {
     newBands[7] = val * 0.5;
     newBands[8] = val * 0.8;
     newBands[9] = val;
-    setLocalBands(newBands);
+    setDraftBands(newBands);
   };
 
   // Compute average macro values for the sliders
@@ -183,7 +181,7 @@ export const Equalizer = () => {
                   switchToCustom();
                   const newBands = [...localBands];
                   newBands[i] = val;
-                  setLocalBands(newBands);
+                  setDraftBands(newBands);
                 }}
                 onCommit={commitBands}
               />

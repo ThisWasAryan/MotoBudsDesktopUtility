@@ -1,5 +1,5 @@
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Ear, Headphones, BellRing, ChevronRight, Bluetooth } from 'lucide-react';
+import { Ear, Headphones, BellRing, ChevronRight, Bluetooth, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const MoreMenu = () => {
@@ -10,6 +10,8 @@ export const MoreMenu = () => {
     setCurrentView,
     minimizeToTray,
     setMinimizeToTray,
+    autoConnect,
+    setAutoConnect,
     registeredDevice,
     requestReregister,
   } = useDeviceStore();
@@ -63,6 +65,26 @@ export const MoreMenu = () => {
             </div>
           </div>
           <button className={`toggle ${minimizeToTray ? 'on' : 'off'}`} onClick={() => setMinimizeToTray(!minimizeToTray)}>
+            <div className="toggle-thumb" />
+          </button>
+        </div>
+
+        {/* Auto-Connect on Launch */}
+        <div className="setting-row">
+          <div className="setting-info">
+            <div className={`setting-icon ${autoConnect ? 'accent' : ''}`}>
+              <Zap size={18} />
+            </div>
+            <div className="setting-text">
+              <span className="setting-title">Auto-Connect on Launch</span>
+              <span className="setting-desc">Connect automatically when registered buds are connected</span>
+            </div>
+          </div>
+          <button
+            data-testid="auto-connect-toggle"
+            className={`toggle ${autoConnect ? 'on' : 'off'}`}
+            onClick={() => setAutoConnect(!autoConnect)}
+          >
             <div className="toggle-thumb" />
           </button>
         </div>

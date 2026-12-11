@@ -31,27 +31,31 @@ class MotoBudsController:
             self.log("[-] No MAC address provided.")
             return False
         self.log(f"[*] Connecting to {self.mac_address} on Port {self.port}...")
-        if self.mac_address == "127.0.0.1":
-            self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        else:
-            self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-        self.sock.settimeout(3.0)
-        
+
         for attempt in range(5):
+            sock = None
             try:
-                self.sock.connect((self.mac_address, self.port))
+                if self.mac_address == "127.0.0.1":
+                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                else:
+                    sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+                sock.settimeout(3.0)
+                sock.connect((self.mac_address, self.port))
+                self.sock = sock
                 self.log("[+] Connected successfully!")
                 self._initialization_handshake()
                 return True
             except Exception as e:
                 self.log(f"[-] Connection attempt {attempt+1} failed: {e}")
+                if sock is not None:
+                    try:
+                        sock.close()
+                    except Exception:
+                        pass
+                self.sock = None
                 time.sleep(0.5)
-                
+
         self.log("[-] Failed to connect after all attempts.")
-        try:
-            self.sock.close()
-        except Exception:
-            pass
         self.sock = None
         return False
 

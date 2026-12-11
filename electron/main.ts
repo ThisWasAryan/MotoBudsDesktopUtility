@@ -22,6 +22,8 @@ interface BluetoothDeviceInfo {
 }
 
 interface TrayData {
+  connected?: boolean;
+  deviceName?: string;
   battery: {
     left: number | null;
     right: number | null;
@@ -39,6 +41,8 @@ let tray: Tray | null = null;
 let minimizeToTray = false;
 let isQuitting = false;
 let trayData: TrayData = {
+  connected: false,
+  deviceName: 'Moto Buds',
   battery: { left: null, right: null, case: null, inCaseL: false, inCaseR: false },
   ancMode: 0,
   inEarL: false,
@@ -47,6 +51,7 @@ let trayData: TrayData = {
 let pythonDaemon: ChildProcessWithoutNullStreams | null = null;
 let daemonConnected = false;
 let intentionalStop = false;
+let inFlightStartPromise: Promise<{ status: 'success' | 'error'; message?: string; needsRegistration?: boolean }> | null = null;
 
 function getConfigPath(): string {
   return path.join(app.getPath('userData'), 'registered-device.json');
@@ -277,12 +282,39 @@ if (!gotTheLock) {
     });
 
     ipcMain.on('update-tray-menu', (_event, data: TrayData) => {
-      trayData = data;
+      trayData = { ...trayData, ...data };
       buildTrayMenu();
     });
 
     function buildTrayMenu() {
       if (!tray) return;
+
+      const reg = getEffectiveRegisteredDevice();
+      const deviceLabel = trayData.deviceName || reg?.name || 'Moto Buds';
+      const isConnected = Boolean(trayData.connected && daemonConnected);
+
+      if (!isConnected) {
+        const statusLabel = reg ? `${deviceLabel} — Disconnected` : 'No device registered';
+        const contextMenu = Menu.buildFromTemplate([
+          { label: statusLabel, enabled: false },
+          { type: 'separator' },
+          {
+            label: 'Connect',
+            enabled: Boolean(reg),
+            click: () => {
+              focusMainWindow();
+              if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+                mainWindow.webContents.send('tray-action', 'connect');
+              }
+            },
+          },
+          { type: 'separator' },
+          { label: 'Open Moto Buds Utility', click: () => focusMainWindow() },
+          { label: 'Quit', click: () => { isQuitting = true; app.quit(); } },
+        ]);
+        tray.setContextMenu(contextMenu);
+        return;
+      }
 
       const b = trayData.battery;
       const parts = [
@@ -292,7 +324,7 @@ if (!gotTheLock) {
       if ((b.inCaseL || b.inCaseR) && b.case !== null) {
         parts.push(`Case: ${b.case}%`);
       }
-      const batteryText = parts.join(' | ');
+      const batteryText = `${deviceLabel} — ${parts.join(' | ')}`;
 
       const ancMode = trayData.ancMode;
       const contextMenu = Menu.buildFromTemplate([
@@ -302,6 +334,18 @@ if (!gotTheLock) {
         { label: 'Transparency', type: 'radio', checked: ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
         { label: 'Off', type: 'radio', checked: ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
         { type: 'separator' },
+        {
+          label: 'Disconnect',
+          click: () => {
+            void killDaemon().then(() => {
+              trayData = { ...trayData, connected: false };
+              buildTrayMenu();
+              if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+                mainWindow.webContents.send('tray-action', 'disconnect');
+              }
+            });
+          },
+        },
         { label: 'Open Moto Buds Utility', click: () => focusMainWindow() },
         { label: 'Quit', click: () => { isQuitting = true; app.quit(); } },
       ]);
@@ -336,7 +380,9 @@ if (!gotTheLock) {
     ipcMain.handle('get-registered-device', () => getEffectiveRegisteredDevice());
 
     ipcMain.handle('register-device', (_event, device: RegisteredDevice | null) => {
-      return { status: 'success', device: saveRegisteredDevice(device) };
+      const saved = saveRegisteredDevice(device);
+      buildTrayMenu();
+      return { status: 'success', device: saved };
     });
 
     ipcMain.handle('list-bluetooth-devices', () => listBluetoothDevices());
@@ -366,12 +412,17 @@ if (!gotTheLock) {
     ipcMain.handle('stop-daemon', async () => {
       await killDaemon();
       await killStrayDaemons();
+      trayData = { ...trayData, connected: false };
+      buildTrayMenu();
       return { status: 'success' };
     });
 
     ipcMain.handle('start-daemon', async () => {
       if (pythonDaemon && daemonConnected) {
         return { status: 'success', message: 'Daemon already running' };
+      }
+      if (inFlightStartPromise) {
+        return inFlightStartPromise;
       }
 
       const buds = getEffectiveRegisteredDevice();
@@ -383,107 +434,119 @@ if (!gotTheLock) {
         };
       }
 
-      // Kill any stale/failed daemon from a previous attempt before starting fresh.
-      await killDaemon();
-      await killStrayDaemons();
+      inFlightStartPromise = (async () => {
+        // Kill any stale/failed daemon from a previous attempt before starting fresh.
+        await killDaemon();
+        await killStrayDaemons();
 
-      if (process.platform === 'linux' && buds.mac !== '127.0.0.1') {
-        await execFileAsync('bluetoothctl', ['trust', buds.mac], { timeout: 3000 }).catch(() => undefined);
-      }
+        if (process.platform === 'linux' && buds.mac !== '127.0.0.1') {
+          await execFileAsync('bluetoothctl', ['trust', buds.mac], { timeout: 3000 }).catch(() => undefined);
+        }
 
-      const venvPython = path.join(process.env.APP_ROOT!, '.venv/bin/python');
-      const pythonPath = app.isPackaged || !fs.existsSync(venvPython) ? 'python3' : venvPython;
-      const scriptPath = app.isPackaged
-        ? path.join(process.resourcesPath, 'backend/moto_control.py')
-        : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
-      const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT!;
+        const venvPython = path.join(process.env.APP_ROOT!, '.venv/bin/python');
+        const pythonPath = app.isPackaged || !fs.existsSync(venvPython) ? 'python3' : venvPython;
+        const scriptPath = app.isPackaged
+          ? path.join(process.resourcesPath, 'backend/moto_control.py')
+          : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
+        const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT!;
 
-      return new Promise((resolve) => {
-        let settled = false;
-        let hasConnected = false;
-        intentionalStop = false;
+        return new Promise<{ status: 'success' | 'error'; message?: string }>((resolve) => {
+          let settled = false;
+          let hasConnected = false;
+          intentionalStop = false;
 
-        const twoDeviceFailureMessage =
-          'Connection failed. You might be connected to two devices at once — please disconnect from your other device and try again.';
+          const twoDeviceFailureMessage =
+            'Connection failed. You might be connected to two devices at once — please disconnect from your other device and try again.';
 
-        const proc = spawn(pythonPath, [scriptPath, '--daemon', '--json', '--mac', buds.mac], { cwd: cwdPath });
-        pythonDaemon = proc;
+          const proc = spawn(pythonPath, [scriptPath, '--daemon', '--json', '--mac', buds.mac], { cwd: cwdPath });
+          pythonDaemon = proc;
 
-        const finish = (result: { status: 'success' | 'error'; message?: string }) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timeout);
-          resolve(result);
-        };
+          const finish = (result: { status: 'success' | 'error'; message?: string }) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            resolve(result);
+          };
 
-        const abortFailedStart = async (detail: string) => {
-          console.error('Daemon startup failure:', detail);
-          if (pythonDaemon === proc) {
-            await killDaemon();
-          }
-          await killStrayDaemons();
-          finish({ status: 'error', message: twoDeviceFailureMessage });
-        };
-
-        // Without this the Connect button could wait forever if the RFCOMM handshake hangs.
-        const timeout = setTimeout(() => {
-          void abortFailedStart(`Timed out connecting to ${buds.name} (${buds.mac}).`);
-        }, 30000);
-
-        proc.on('error', (err: Error) => {
-          void abortFailedStart(`Failed to start Python backend: ${err.message}`);
-        });
-
-        let stdoutBuffer = '';
-        proc.stdout.on('data', (data: Buffer) => {
-          stdoutBuffer += data.toString();
-          const lines = stdoutBuffer.split('\n');
-          stdoutBuffer = lines.pop() ?? '';
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line) continue;
-            try {
-              const payload = JSON.parse(line) as { type?: string; status?: string; message?: string };
-              if (payload.type === 'status' && payload.status === 'connected') {
-                hasConnected = true;
-                if (pythonDaemon === proc) daemonConnected = true;
-                finish({ status: 'success' });
-              } else if (payload.type === 'error' && !hasConnected) {
-                void abortFailedStart(payload.message ?? 'Unknown daemon startup error');
-                continue;
-              }
-
-              if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-                mainWindow.webContents.send('moto-event', payload);
-              }
-            } catch {
-              console.error('Failed to parse daemon output:', line);
+          const abortFailedStart = async (detail: string) => {
+            console.error('Daemon startup failure:', detail);
+            if (pythonDaemon === proc) {
+              await killDaemon();
             }
-          }
+            await killStrayDaemons();
+            finish({ status: 'error', message: twoDeviceFailureMessage });
+          };
+
+          // Without this the Connect button could wait forever if the RFCOMM handshake hangs.
+          const timeout = setTimeout(() => {
+            void abortFailedStart(`Timed out connecting to ${buds.name} (${buds.mac}).`);
+          }, 30000);
+
+          proc.on('error', (err: Error) => {
+            void abortFailedStart(`Failed to start Python backend: ${err.message}`);
+          });
+
+          let stdoutBuffer = '';
+          proc.stdout.on('data', (data: Buffer) => {
+            stdoutBuffer += data.toString();
+            const lines = stdoutBuffer.split('\n');
+            stdoutBuffer = lines.pop() ?? '';
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line) continue;
+              try {
+                const payload = JSON.parse(line) as { type?: string; status?: string; message?: string };
+                if (payload.type === 'status' && payload.status === 'connected') {
+                  hasConnected = true;
+                  if (pythonDaemon === proc) daemonConnected = true;
+                  trayData = { ...trayData, connected: true, deviceName: buds.name };
+                  buildTrayMenu();
+                  finish({ status: 'success' });
+                } else if (payload.type === 'error' && !hasConnected) {
+                  void abortFailedStart(payload.message ?? 'Unknown daemon startup error');
+                  continue;
+                }
+
+                if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+                  mainWindow.webContents.send('moto-event', payload);
+                }
+              } catch {
+                console.error('Failed to parse daemon output:', line);
+              }
+            }
+          });
+
+          proc.stderr.on('data', (data: Buffer) => {
+            console.error('Daemon stderr:', data.toString());
+          });
+
+          proc.on('close', (code: number | null) => {
+            console.log(`Python daemon exited with code ${code}`);
+            if (pythonDaemon === proc) {
+              pythonDaemon = null;
+              daemonConnected = false;
+              trayData = { ...trayData, connected: false };
+              buildTrayMenu();
+            }
+
+            if (!hasConnected) {
+              void abortFailedStart(`Python backend exited with code ${code} before connecting.`);
+              return;
+            }
+
+            if (!intentionalStop && mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+              mainWindow.webContents.send('moto-event', { type: 'error', message: 'Connection lost. Device disconnected.' });
+            }
+          });
         });
+      })();
 
-        proc.stderr.on('data', (data: Buffer) => {
-          console.error('Daemon stderr:', data.toString());
-        });
-
-        proc.on('close', (code: number | null) => {
-          console.log(`Python daemon exited with code ${code}`);
-          if (pythonDaemon === proc) {
-            pythonDaemon = null;
-            daemonConnected = false;
-          }
-
-          if (!hasConnected) {
-            void abortFailedStart(`Python backend exited with code ${code} before connecting.`);
-            return;
-          }
-
-          if (!intentionalStop && mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-            mainWindow.webContents.send('moto-event', { type: 'error', message: 'Connection lost. Device disconnected.' });
-          }
-        });
-      });
+      try {
+        return await inFlightStartPromise;
+      } finally {
+        inFlightStartPromise = null;
+      }
     });
 
     ipcMain.handle('moto-command', async (_event, cmdObj: Record<string, unknown>) => {
