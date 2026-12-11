@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useDeviceStore } from '../store/useDeviceStore';
-import { MousePointerClick, Ear } from 'lucide-react';
+import { MousePointerClick, Repeat, Timer, Ear } from 'lucide-react';
 
 const gestureOptions = [
   { value: 0, label: 'None' },
@@ -8,7 +8,7 @@ const gestureOptions = [
   { value: 2, label: 'Previous Track' },
   { value: 3, label: 'Next Track' },
   { value: 4, label: 'Voice Assistant' },
-  { value: 10, label: 'Noise Control' }
+  { value: 10, label: 'Noise Control' },
 ];
 
 export const Gestures = () => {
@@ -31,19 +31,26 @@ export const Gestures = () => {
       if (val === 4 && hasNoiseControl) return true;
       return false;
     };
-    
+
+    const renderGestureIcon = () => {
+      if (gestureType === 1) return <MousePointerClick size={16} className="gesture-icon" />;
+      if (gestureType === 2) return <Repeat size={16} className="gesture-icon" />;
+      return <Timer size={16} className="gesture-icon" />;
+    };
+
     return (
       <div className="gesture-row" key={`${earbud}-${gestureType}`}>
         <div className="gesture-label-group">
-          <MousePointerClick size={16} className="gesture-icon" />
+          {renderGestureIcon()}
           <span className="gesture-name">{label}</span>
         </div>
-        <select 
+        <select
           className="gesture-select"
+          aria-label={`${isLeft ? 'Left' : 'Right'} earbud ${label}`}
           value={currentVal !== undefined ? currentVal : 0}
           onChange={(e) => handleGestureChange(earbud, gestureType, parseInt(e.target.value))}
         >
-          {gestureOptions.map(opt => (
+          {gestureOptions.map((opt) => (
             <option key={opt.value} value={opt.value} disabled={isOptionDisabled(opt.value)}>
               {opt.label} {isOptionDisabled(opt.value) ? '(Conflicts)' : ''}
             </option>
@@ -54,23 +61,22 @@ export const Gestures = () => {
   };
 
   return (
-    <motion.div 
-      className="right-content panel-container"
-      initial={{ opacity: 0, y: 10 }}
+    <motion.div
+      className="right-content"
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
     >
-      <div className="panel-header">
-        <h2 className="panel-title">Gestures</h2>
-        <p className="panel-subtitle">Customize tap actions for your earbuds.</p>
+      <div className="page-header">
+        <h1 className="page-title">Gestures</h1>
       </div>
 
       <div className="gestures-content">
         <div className="gesture-card">
           <div className="gesture-card-header">
-            <Ear size={20} className="ear-icon" />
-            <h3 className="gesture-card-title">Left Earbud</h3>
+            <Ear size={15} className="ear-icon" />
+            <h2 className="gesture-card-title">Left Earbud</h2>
           </div>
           <div className="gesture-card-body">
             {renderDropdown(0, 1, 'Double Tap')}
@@ -81,8 +87,8 @@ export const Gestures = () => {
 
         <div className="gesture-card">
           <div className="gesture-card-header">
-            <Ear size={20} className="ear-icon" />
-            <h3 className="gesture-card-title">Right Earbud</h3>
+            <Ear size={15} className="ear-icon" />
+            <h2 className="gesture-card-title">Right Earbud</h2>
           </div>
           <div className="gesture-card-body">
             {renderDropdown(1, 1, 'Double Tap')}

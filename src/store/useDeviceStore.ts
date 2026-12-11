@@ -110,7 +110,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   fmdLeft: false,
   fmdRight: false,
   gestures: { left: {}, right: {} },
-  currentView: 'main',
+  currentView: 'sound',
   reconnectStatus: 'idle',
   minimizeToTray: localStorage.getItem('minimizeToTray') === 'true',
   autoConnect: localStorage.getItem('autoConnect') === 'true',
@@ -126,7 +126,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     modelId: null,
     name: null,
     features: [],
-    currentView: 'main',
+    currentView: 'sound',
     isRegisteringDevice: true,
   }),
 

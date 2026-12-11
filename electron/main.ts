@@ -38,6 +38,10 @@ interface TrayData {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let trayTooltip = 'Moto Buds';
+let lastTrayShapeKey = '';
+let trayRecreateTimer: ReturnType<typeof setTimeout> | null = null;
+let refreshTrayMenu: (() => void) | null = null;
 let minimizeToTray = false;
 let isQuitting = false;
 let trayData: TrayData = {
@@ -209,10 +213,12 @@ async function killDaemon(): Promise<void> {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1250,
-    height: 950,
-    titleBarStyle: 'hiddenInset',
-    backgroundColor: '#0F0F11',
+    width: 1020,
+    height: 720,
+    minWidth: 860,
+    minHeight: 620,
+    autoHideMenuBar: true,
+    backgroundColor: '#0f1014',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.mjs'),
@@ -221,6 +227,7 @@ function createWindow() {
       sandbox: false,
     },
   });
+  mainWindow.setMenuBarVisibility(false);
 
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.webContents.on('console-message', (event) => {
@@ -230,6 +237,23 @@ function createWindow() {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow?.show();
+    refreshTrayMenu?.();
+  });
+
+  mainWindow.on('show', () => {
+    refreshTrayMenu?.();
+  });
+
+  mainWindow.on('hide', () => {
+    refreshTrayMenu?.();
+  });
+
+  mainWindow.on('minimize', () => {
+    refreshTrayMenu?.();
+  });
+
+  mainWindow.on('restore', () => {
+    refreshTrayMenu?.();
   });
 
   mainWindow.on('close', (event) => {
@@ -241,6 +265,7 @@ function createWindow() {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    refreshTrayMenu?.();
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -271,6 +296,7 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
     createWindow();
 
     ipcMain.on('set-minimize-to-tray', (_event, enabled: boolean) => {
@@ -278,7 +304,8 @@ if (!gotTheLock) {
     });
 
     ipcMain.on('update-tray-tooltip', (_event, text: string) => {
-      if (tray) tray.setToolTip(text);
+      trayTooltip = text;
+      if (tray && !tray.isDestroyed()) tray.setToolTip(text);
     });
 
     ipcMain.on('update-tray-menu', (_event, data: TrayData) => {
@@ -286,12 +313,61 @@ if (!gotTheLock) {
       buildTrayMenu();
     });
 
+    const iconPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'build/icon.png')
+      : path.join(process.env.APP_ROOT!, 'build/icon.png');
+
+    function createTrayInstance(): Tray {
+      const instance = new Tray(iconPath);
+      instance.setToolTip(trayTooltip);
+      instance.on('click', () => {
+        if (mainWindow?.isVisible()) {
+          mainWindow.hide();
+        } else {
+          focusMainWindow();
+        }
+      });
+      return instance;
+    }
+
     function buildTrayMenu() {
-      if (!tray) return;
+      if (isQuitting) return;
 
       const reg = getEffectiveRegisteredDevice();
       const deviceLabel = trayData.deviceName || reg?.name || 'Moto Buds';
       const isConnected = Boolean(trayData.connected && daemonConnected);
+      const isMinimizedInTray = !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible() || mainWindow.isMinimized();
+      const bothInEar = Boolean(trayData.inEarL && trayData.inEarR);
+      const shapeKey = `${isConnected}|${bothInEar}|${isMinimizedInTray}|${Boolean(reg)}`;
+
+      // On Linux StatusNotifierItem/dbusmenu, changing menu item count directly on an existing
+      // Menu can leave Cinnamon's popup height cached and introduce scrollbars. Clearing to null
+      // for a tick before applying the new Menu forces Dbusmenu to rebuild its layout cleanly
+      // without destroying the Tray DBus object.
+      if (process.platform === 'linux' && tray && !tray.isDestroyed() && lastTrayShapeKey && lastTrayShapeKey !== shapeKey) {
+        tray.setContextMenu(null);
+        lastTrayShapeKey = '';
+        if (trayRecreateTimer) clearTimeout(trayRecreateTimer);
+        trayRecreateTimer = setTimeout(() => {
+          trayRecreateTimer = null;
+          buildTrayMenu();
+        }, 60);
+        return;
+      }
+
+      if (trayRecreateTimer) {
+        clearTimeout(trayRecreateTimer);
+        trayRecreateTimer = null;
+      }
+
+      if (!tray || tray.isDestroyed()) {
+        tray = createTrayInstance();
+      }
+      lastTrayShapeKey = shapeKey;
+
+      const openAppItem: Electron.MenuItemConstructorOptions[] = isMinimizedInTray
+        ? [{ label: 'Open Moto Buds Utility', click: () => focusMainWindow() }]
+        : [];
 
       if (!isConnected) {
         const statusLabel = reg ? `${deviceLabel} — Disconnected` : 'No device registered';
@@ -309,7 +385,7 @@ if (!gotTheLock) {
             },
           },
           { type: 'separator' },
-          { label: 'Open Moto Buds Utility', click: () => focusMainWindow() },
+          ...openAppItem,
           { label: 'Quit', click: () => { isQuitting = true; app.quit(); } },
         ]);
         tray.setContextMenu(contextMenu);
@@ -326,13 +402,20 @@ if (!gotTheLock) {
       }
       const batteryText = `${deviceLabel} — ${parts.join(' | ')}`;
 
-      const ancMode = trayData.ancMode;
+      const ancMenuItems: Electron.MenuItemConstructorOptions[] = bothInEar
+        ? [
+            { label: 'Noise Cancellation', type: 'radio', checked: trayData.ancMode === 1, click: () => sendMotoCommand({ op: 'anc', mode: 1 }) },
+            { label: 'Transparency', type: 'radio', checked: trayData.ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
+            { label: 'Off', type: 'radio', checked: trayData.ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
+          ]
+        : [
+            { label: 'Noise Control: Insert both earbuds', enabled: false },
+          ];
+
       const contextMenu = Menu.buildFromTemplate([
         { label: batteryText, enabled: false },
         { type: 'separator' },
-        { label: 'Noise Cancellation', type: 'radio', checked: ancMode === 1, click: () => sendMotoCommand({ op: 'anc', mode: 1 }) },
-        { label: 'Transparency', type: 'radio', checked: ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
-        { label: 'Off', type: 'radio', checked: ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
+        ...ancMenuItems,
         { type: 'separator' },
         {
           label: 'Disconnect',
@@ -346,26 +429,15 @@ if (!gotTheLock) {
             });
           },
         },
-        { label: 'Open Moto Buds Utility', click: () => focusMainWindow() },
+        ...openAppItem,
         { label: 'Quit', click: () => { isQuitting = true; app.quit(); } },
       ]);
       tray.setContextMenu(contextMenu);
     }
-
-    const iconPath = app.isPackaged
-      ? path.join(process.resourcesPath, 'build/icon.png')
-      : path.join(process.env.APP_ROOT!, 'build/icon.png');
-    tray = new Tray(iconPath);
-    tray.setToolTip('Moto Buds');
-    buildTrayMenu();
-
-    tray.on('click', () => {
-      if (mainWindow?.isVisible()) {
-        mainWindow.hide();
-      } else {
-        focusMainWindow();
-      }
-    });
+    refreshTrayMenu = buildTrayMenu;
+    setTimeout(() => {
+      if (!tray && !isQuitting) buildTrayMenu();
+    }, 500);
 
     function sendMotoCommand(cmdObj: Record<string, unknown>) {
       if (pythonDaemon && !pythonDaemon.killed) {
@@ -573,6 +645,10 @@ if (!gotTheLock) {
   app.on('before-quit', () => {
     isQuitting = true;
     intentionalStop = true;
+    if (trayRecreateTimer) {
+      clearTimeout(trayRecreateTimer);
+      trayRecreateTimer = null;
+    }
     if (pythonDaemon && !pythonDaemon.killed) {
       pythonDaemon.kill('SIGTERM');
     }

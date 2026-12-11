@@ -4,11 +4,11 @@
 
 An open-source, fully-featured desktop utility for configuring and controlling Motorola Moto Buds on Linux. This project successfully reverse-engineers the proprietary Bluetooth RFCOMM communication protocol used by the official Android application and implements a beautiful, premium skeuomorphic desktop user interface using React and Electron.
 
-**What's New in Version 2.1:** We have officially released **v2.1.0**, which introduces a persistent background **System Tray** for quick access to battery and ANC controls. We also completely rewrote the UI layout to feature a dual-pane aesthetic, vastly improved connection reliability through daemon-level adapter bouncing, and achieved complete 100% feature parity with the official Android application (excluding Adaptive ANC). **Every single feature has been rigorously tested and is confirmed to be fully working on native Linux!**
+**What's New:** Features a persistent **System Tray** with smart Connect/Disconnect and in-ear-aware Noise Control, a **first-connect Bluetooth Device Picker** (with persistent MAC registration, manual MAC entry, and **Auto-Connect on Launch**), a refined **anodized hardware skeuomorphic UI**, daemon-level LDAC adapter bouncing, and single-instance background restore. **Every single feature has been rigorously tested on native Linux!**
 
-## 🚀 System Tray Integration (New in v2.1)
+## 🚀 System Tray Integration
 
-MotoBudsController now includes full system tray integration that allows the application to continue running in the background after the main window is closed. Users can quickly view battery information, switch noise control modes, and reopen the full application directly from the tray.
+MotoBudsController includes full system tray integration that lets the app stay running in the background when minimized to tray. Users can check battery levels, switch noise control modes (when both earbuds are inserted), connect or disconnect, and reopen the window when minimized.
 
 ### Background Operation Setting
 
@@ -30,7 +30,7 @@ Enable background operation by allowing the application to minimize to the syste
 <td align="center" valign="top" width="50%">
 <img width="504" height="293" alt="TrayOPENCROPPED" src="https://github.com/user-attachments/assets/0194e664-6d4b-43a9-8cac-4238ae009035" />
 <br><b>Quick Controls</b><br>
-Access noise control modes, open the application, or quit directly from the tray menu.
+Connect or disconnect, toggle noise control (when both earbuds are inserted), open the app while minimized, or quit directly from the tray menu.
 </td>
 </tr>
 </table>
@@ -112,11 +112,13 @@ Advanced options and device information.
 All current protocol reverse-engineering, payload cryptography, and feature implementations have been strictly tested and verified on the **Moto Buds (Base Model)**. 
 
 The following functionalities are confirmed to be **100% working**:
-* **Gestures Control (Advanced)**: Highly customizable tap settings (Double Tap, Triple Tap, Press & Hold) for each earbud independently. This desktop app securely injects opcode `0x0100` and offers *more granular customization* than the official Motorola mobile app. We have implemented native AVRCP bridging via `mpris-proxy`, ensuring your taps accurately pause, play, and skip media globally across your Linux desktop.
+* **Bluetooth Device Picker & MAC Registration**: No hardcoded MAC addresses — on first launch, pick your earbuds from paired Bluetooth devices (with inline **Connect Bluetooth**, **Refresh**, and a subtle manual MAC entry fallback), switch anytime via **Re-register MAC ID** in **More**, or optionally enable **Auto-Connect on Launch**.
+* **Single-Instance & Lifecycle Hardening**: Prevents duplicate background instances by restoring the running window instead of opening a second copy, cleanly tears down failed daemon tasks for immediate retries, and warns when multipoint/two-device connections block RFCOMM.
+* **Gestures Control (Advanced)**: Highly customizable tap settings (Double Tap, Triple Tap, Press & Hold with distinct icons) for each earbud independently. This desktop app securely injects opcode `0x0100` and offers *more granular customization* than the official Motorola mobile app. We have implemented native AVRCP bridging via `mpris-proxy`, ensuring your taps accurately pause, play, and skip media globally across your Linux desktop.
 * **Trust Protocol Integration**: We have implemented a native D-Bus command sequence that makes the Linux host device automatically trust the earbuds. This ensures that tap gestures and in-ear detection function flawlessly without manual Bluetooth pairing intervention or trust command-line hacking.
 * **Custom 10-Band Equalizer (With Presets)**: A full implementation of the `0x0306` equalizer protocol. Uses a custom 173-byte payload to offer precise floating-point gain control across 10 frequency bands. You can seamlessly switch between pre-configured custom presets (Flat, Bass Boost, Treble Boost, etc.) or dial in your own Custom EQ.
 * **Hi-Res Audio (LDAC) Negotiation**: Successfully implemented codec negotiation directly from the desktop client, entirely replicating the functionality that was previously restricted to the Android app. Our backend gracefully survives the deliberate Bluetooth protocol disconnect triggered by the earbuds, and forcefully re-routes the Linux PipeWire A2DP stack to accept the new LDAC sample rates. Handles mutual exclusivity with Game Mode out of the box.
-* **System Tray Integration**: Quickly access battery levels, toggle Noise Control, and manage connections directly from your Linux system tray/panel, ensuring the app remains accessible without cluttering your workspace.
+* **System Tray Integration**: Quickly view battery levels, toggle Noise Control (guarded by in-ear detection), connect/disconnect, and restore the minimized app directly from your Linux system tray/panel without cluttering your workspace.
 * **In-Ear Detection**: Accurately detects whether the earphones are physically inside the ear and seamlessly auto-pauses/resumes system media.
 * **Fit Test (Improved Diagnostics)**: Accurately tests the seal quality and provides distinct, independent pass/fail results for the left and right earbuds using dedicated visual indicators. It utilizes a state machine to track the `1024` and `1025` response codes from the earbuds during the diagnostic sweep.
 * **Find My Device**: Individually ring your left or right misplaced earbuds with safety checks (prevents ringing if the earbud is physically detected inside your ear to prevent hearing damage).
@@ -149,14 +151,14 @@ This application consists of two completely decoupled components: a lightweight 
 Here is exactly what happens under the hood when you use the app:
 
 ### 1. Daemon Initialization & State Synchronization
-1. You launch the application.
-2. The app starts on the "Unconnected" screen.
-3. When you click **Connect**, the React app sends an IPC (Inter-Process Communication) message to Electron's main process.
-4. Electron uses Node's `child_process.spawn()` to silently boot up `backend/moto_control.py` in daemon mode.
-5. The Python daemon opens a Classic Bluetooth RFCOMM socket (Port 16) directly to your earbuds and negotiates the initialization handshake. 
+1. On first launch, the app opens the **Bluetooth Device Picker** so you can select your earbuds (or enter a MAC address manually) and saves the registered device in Electron's `userData`.
+2. On subsequent launches, it opens on the Connect screen for your registered device (or connects automatically if **Auto-Connect on Launch** is enabled and the earbuds are connected over Bluetooth).
+3. When you click **Connect** (or when Auto-Connect triggers), the React app sends a `start-daemon` IPC call to Electron's main process.
+4. Electron uses Node's `child_process.spawn()` to boot `backend/moto_control.py --daemon --json --mac <MAC>`.
+5. The Python daemon opens a Classic Bluetooth RFCOMM socket (Port 16) directly to your earbuds and negotiates the initialization handshake.
 6. Upon establishing a successful connection, the Python daemon fires up `mpris-proxy` in the background to handle AVRCP gesture bridging, and prints `{"type": "status", "status": "connected"}` to its standard output.
-7. Electron reads this output, forwards it to the React app, and the UI visually transitions to the Main Dashboard.
-8. The React app immediately requests a full state synchronization by injecting a `sync` opcode sequence into the daemon, fetching Battery, ANC, Gestures, and Hi-Res states.
+7. Electron forwards this status to the React app, and the UI transitions directly to the **Sound** panel alongside the left hardware console.
+8. The React app immediately requests a full state synchronization (`info`, `sync`, `battery`), fetching Hardware Info, Battery, ANC, Hi-Res, Game Mode, In-Ear, and Gesture states.
 
 ### 2. Event-Driven IPC Command Execution
 1. You click a control, such as the "ANC" toggle, on the Main Dashboard.
@@ -181,7 +183,7 @@ Here is exactly what happens under the hood when you use the app:
 If you wish to build the application from source or contribute to the project:
 
 ### Prerequisites & Setup
-1. Ensure your Moto Buds are paired and connected to your Linux machine via standard OS Bluetooth settings. The app auto-detects connected earbuds whose name contains "Moto", so no MAC address needs to be configured.
+1. Pair your Moto Buds to your Linux machine via standard OS Bluetooth settings. On first launch, pick your device in the in-app **Bluetooth Device Picker** (or use **Or enter MAC address manually**) to register its MAC address.
 2. Install the necessary Node modules for the Electron frontend:
    ```bash
    npm install
@@ -213,11 +215,13 @@ npm test
 
 ## Troubleshooting
 
-**The app says no paired Moto Buds were found.**
-Pair and connect the earbuds in your OS Bluetooth settings first (`bluetoothctl connect <MAC>`), then click Connect again. Verify with `bluetoothctl devices Connected`.
+**My device doesn't appear in the Device Picker or shows as "Not connected".**
+Pair and connect the earbuds in your OS Bluetooth settings (`bluetoothctl connect <MAC>`) and click **Refresh**, or click **Connect Bluetooth** directly next to a paired device. You can also click **Or enter MAC address manually** at the bottom of the picker, or switch devices later under **More → Re-register MAC ID**.
 
-**The app cannot find my earbuds even though they are connected.**
-Your model's Bluetooth name may not contain "Moto". Set the address explicitly:
+**Connection failed ("you might be connected to two devices at once").**
+If your earbuds are actively connected to another device (such as your phone via multipoint), disconnect them from the other device and click **Connect** again.
+
+**Override the registered MAC from the command line:**
 ```bash
 MOTO_BUDS_MAC=AA:BB:CC:DD:EE:FF npm run dev
 ```

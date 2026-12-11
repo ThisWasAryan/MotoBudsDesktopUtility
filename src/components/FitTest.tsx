@@ -36,16 +36,15 @@ export const FitTest = () => {
   };
 
   return (
-    <motion.div 
+    <motion.div
       className="right-content ft-container"
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="page-header">
-        <h1 className="page-title">Fit test</h1>
-        <p className="page-subtitle">Ensure excellent audio quality and noise control by making sure your Moto Buds fit properly</p>
+        <h1 className="page-title">Fit Test</h1>
       </div>
 
       <div className="fit-test-content-area">

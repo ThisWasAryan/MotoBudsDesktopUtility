@@ -1,17 +1,38 @@
 import { useDeviceStore } from '../store/useDeviceStore';
 import { useState } from 'react';
-import { Zap, Settings, Activity, Ear, MousePointerClick, CheckCircle2, EarOff, Sun, Target, X, Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Zap, Settings, Activity, Ear, MousePointerClick, CheckCircle2, EarOff, Sun, Target, X, Loader2, Power } from 'lucide-react';
 import budsInCase from '../assets/buds_in_case.png';
 
+const ANC_MODES = [
+  { mode: 0, subMode: 0, label: 'Off', icon: EarOff, ariaLabel: 'Noise control off' },
+  { mode: 2, subMode: 0, label: 'Transparency', icon: Sun, ariaLabel: 'Transparency' },
+  { mode: 1, subMode: 1, label: 'Noise Cancellation', icon: Target, ariaLabel: 'Noise cancellation' },
+] as const;
+
+const NAV_ITEMS = [
+  { id: 'sound', label: 'Sound', icon: Activity },
+  { id: 'gestures', label: 'Gestures', icon: MousePointerClick },
+  { id: 'more', label: 'More', icon: Settings },
+] as const;
+
 export const MainDashboard = () => {
-  const { 
-    name, battery, ancMode, setAncMode, 
-    physicallyInEarL, physicallyInEarR, 
+  const {
+    name, battery, ancMode, setAncMode,
+    physicallyInEarL, physicallyInEarR,
     currentView, setCurrentView,
-    hiRes, gameMode, volBoost, reconnectStatus
+    hiRes, gameMode, volBoost, reconnectStatus,
+    disconnect,
   } = useDeviceStore();
 
   const [hoveredMode, setHoveredMode] = useState<number | null>(null);
+
+  const handleDisconnect = async () => {
+    if (window.api?.stopDaemon) {
+      await window.api.stopDaemon().catch(() => undefined);
+    }
+    disconnect();
+  };
 
   const getBatteryClass = (level: number | null) => {
     if (level === null) return '';
@@ -25,40 +46,47 @@ export const MainDashboard = () => {
     switch (reconnectStatus) {
       case 'dropping':
         return (
-          <span title="Connection dropping..." style={{ display: 'flex', alignItems: 'center' }}>
-            <X size={18} color="var(--danger)" />
+          <span title="Connection dropping" className="status-icon-wrap">
+            <X size={16} color="var(--danger)" />
           </span>
         );
       case 'reconnecting':
         return (
-          <span title="Trying to reconnect" style={{ display: 'flex', alignItems: 'center' }}>
-            <Loader2 size={18} color="var(--warning)" className="spinner" />
+          <span title="Reconnecting" className="status-icon-wrap">
+            <Loader2 size={16} color="var(--warning)" className="spinner" />
           </span>
         );
       case 'success':
         return (
-          <span title="Reconnected!" style={{ display: 'flex', alignItems: 'center' }} className="blink-green">
-            <CheckCircle2 size={18} color="var(--success)" />
+          <span title="Reconnected" className="status-icon-wrap blink-green">
+            <CheckCircle2 size={16} color="var(--success)" />
           </span>
         );
       default:
-        return (
-          <span title="Device is trusted" style={{ display: 'flex', alignItems: 'center' }}>
-            <CheckCircle2 size={18} color="var(--accent)" />
-          </span>
-        );
+        return null;
     }
   };
 
   const isCaseVisible = battery.inCaseL || battery.inCaseR;
+  const activeModeObj = ANC_MODES.find((m) => m.mode === (hoveredMode ?? ancMode)) ?? ANC_MODES[0];
 
   return (
     <>
       <div className="device-header">
         <div className="device-info">
+          <span className="hardware-led" aria-hidden="true" />
           <span className="device-name">{name || 'Moto Buds'}</span>
           {renderConnectionStatus()}
         </div>
+        <button
+          type="button"
+          className="disconnect-icon-btn"
+          onClick={() => void handleDisconnect()}
+          title="Disconnect"
+          aria-label="Disconnect earbuds"
+        >
+          <Power size={14} />
+        </button>
       </div>
 
       {/* ─── Hero Product Image ─── */}
@@ -66,64 +94,61 @@ export const MainDashboard = () => {
         <img src={budsInCase} alt="Moto Buds" className="hero-product-image" />
       </div>
 
-      {/* ─── Battery Section ─── */}
+      {/* ─── Battery Telemetry ─── */}
       <div className="battery-section">
         <div className="battery-grid">
-          {/* Left Earbud */}
           <div className="battery-card">
             <div className="battery-card-header">
               <span className="type-battery-label">Left</span>
-              {battery.inCaseL 
-                ? <Zap size={14} className="charging-icon" /> 
-                : (physicallyInEarL && <Ear size={14} style={{ opacity: 0.6 }} />)}
+              {battery.inCaseL
+                ? <Zap size={13} className="charging-icon" />
+                : (physicallyInEarL && <Ear size={13} style={{ opacity: 0.55 }} />)}
             </div>
             <div className="battery-value">
               <span className="type-battery">{battery.left !== null ? battery.left : '--'}</span>
               <span className="battery-percent-sign">%</span>
             </div>
             <div className="battery-bar-track">
-              <div 
-                className={`battery-bar-fill ${getBatteryClass(battery.left)}`} 
-                style={{ width: `${battery.left || 0}%` }} 
+              <div
+                className={`battery-bar-fill ${getBatteryClass(battery.left)}`}
+                style={{ width: `${battery.left || 0}%` }}
               />
             </div>
           </div>
 
-          {/* Right Earbud */}
           <div className="battery-card">
             <div className="battery-card-header">
               <span className="type-battery-label">Right</span>
-              {battery.inCaseR 
-                ? <Zap size={14} className="charging-icon" /> 
-                : (physicallyInEarR && <Ear size={14} style={{ opacity: 0.6 }} />)}
+              {battery.inCaseR
+                ? <Zap size={13} className="charging-icon" />
+                : (physicallyInEarR && <Ear size={13} style={{ opacity: 0.55 }} />)}
             </div>
             <div className="battery-value">
               <span className="type-battery">{battery.right !== null ? battery.right : '--'}</span>
               <span className="battery-percent-sign">%</span>
             </div>
             <div className="battery-bar-track">
-              <div 
-                className={`battery-bar-fill ${getBatteryClass(battery.right)}`} 
-                style={{ width: `${battery.right || 0}%` }} 
+              <div
+                className={`battery-bar-fill ${getBatteryClass(battery.right)}`}
+                style={{ width: `${battery.right || 0}%` }}
               />
             </div>
           </div>
 
-          {/* Case */}
           {isCaseVisible && (
             <div className="battery-card">
               <div className="battery-card-header">
                 <span className="type-battery-label">Case</span>
-                {battery.chargingCase && <Zap size={14} className="charging-icon" />}
+                {battery.chargingCase && <Zap size={13} className="charging-icon" />}
               </div>
               <div className="battery-value">
                 <span className="type-battery">{battery.case !== null ? battery.case : '--'}</span>
                 <span className="battery-percent-sign">%</span>
               </div>
               <div className="battery-bar-track">
-                <div 
-                  className={`battery-bar-fill ${getBatteryClass(battery.case)}`} 
-                  style={{ width: `${battery.case || 0}%` }} 
+                <div
+                  className={`battery-bar-fill ${getBatteryClass(battery.case)}`}
+                  style={{ width: `${battery.case || 0}%` }}
                 />
               </div>
             </div>
@@ -131,96 +156,84 @@ export const MainDashboard = () => {
         </div>
       </div>
 
-      {/* ─── ANC Control ─── */}
+      {/* ─── ANC Rocker ─── */}
       <div className="anc-section">
-        <div className="type-heading anc-label" style={{ marginBottom: '16px' }}>Noise Control</div>
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div className="anc-header-row">
+          <span className="type-heading">Noise Control</span>
+          <span className="anc-mode-inline">
+            {(!physicallyInEarL || !physicallyInEarR) ? 'Insert both buds' : activeModeObj.label}
+          </span>
+        </div>
+        <div className="anc-rocker-wrap">
           {(!physicallyInEarL || !physicallyInEarR) && (
-            <div className="anc-disabled-overlay" style={{ borderRadius: '100px' }}>
+            <div className="anc-disabled-overlay">
               <span className="anc-disabled-text">Insert both earbuds</span>
             </div>
           )}
-          
+
           <div className="anc-pill-container" onMouseLeave={() => setHoveredMode(null)}>
-            <div className={`anc-pill-indicator pos-${ancMode}`} />
-            
-            <button 
-              className={`anc-pill-btn ${ancMode === 0 ? 'active' : ''}`} 
-              onClick={() => setAncMode(0, 0)}
-              onMouseEnter={() => setHoveredMode(0)}
-              aria-label="Noise control off"
-              aria-pressed={ancMode === 0}
-            >
-              <EarOff size={20} />
-            </button>
-            
-            <button 
-              className={`anc-pill-btn ${ancMode === 2 ? 'active' : ''}`} 
-              onClick={() => setAncMode(2, 0)}
-              onMouseEnter={() => setHoveredMode(2)}
-              aria-label="Transparency"
-              aria-pressed={ancMode === 2}
-            >
-              <Sun size={20} />
-            </button>
-            
-            <button 
-              className={`anc-pill-btn ${ancMode === 1 ? 'active' : ''}`} 
-              onClick={() => setAncMode(1, 1)}
-              onMouseEnter={() => setHoveredMode(1)}
-              aria-label="Noise cancellation"
-              aria-pressed={ancMode === 1}
-            >
-              <Target size={20} />
-            </button>
-          </div>
-          
-          <div className="anc-mode-text">
-            {hoveredMode !== null ? (
-              hoveredMode === 0 ? 'Off' : hoveredMode === 2 ? 'Transparency' : 'Noise Cancellation'
-            ) : (
-              (!physicallyInEarL || !physicallyInEarR) ? 'Make sure both earbuds are inserted' : (
-                ancMode === 0 ? 'Off' : ancMode === 2 ? 'Transparency' : 'Noise Cancellation'
-              )
-            )}
+            {ANC_MODES.map((item) => {
+              const Icon = item.icon;
+              const isActive = ancMode === item.mode;
+              return (
+                <button
+                  key={item.mode}
+                  type="button"
+                  className={`anc-pill-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => setAncMode(item.mode, item.subMode)}
+                  onMouseEnter={() => setHoveredMode(item.mode)}
+                  aria-label={item.ariaLabel}
+                  aria-pressed={isActive}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="anc-shuttle"
+                      className="anc-pill-indicator"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    />
+                  )}
+                  <Icon size={18} className="anc-btn-icon" />
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* ─── Active Feature Badges ─── */}
+      {/* ─── Active Feature LEDs ─── */}
       {(hiRes || gameMode || volBoost) && (
         <div className="status-badges">
-          {hiRes && <div className="status-badge"><div className="badge-dot" />Hi-Res</div>}
-          {gameMode && <div className="status-badge"><div className="badge-dot" />Game Mode</div>}
-          {volBoost && <div className="status-badge"><div className="badge-dot" />Vol Boost</div>}
+          {hiRes && <div className="status-badge"><span className="badge-dot" />LDAC</div>}
+          {gameMode && <div className="status-badge"><span className="badge-dot" />Low Latency</div>}
+          {volBoost && <div className="status-badge"><span className="badge-dot" />Vol Boost</div>}
         </div>
       )}
 
       {/* ─── Navigation ─── */}
       <div className="nav-section">
-        <div className="nav-divider" />
         <div className="nav-list">
-          <button 
-            className={`nav-item ${currentView === 'sound' ? 'active' : ''}`} 
-            onClick={() => setCurrentView('sound')}
-          >
-            <Activity size={18} className="nav-item-icon" />
-            Sound
-          </button>
-          <button 
-            className={`nav-item ${currentView === 'gestures' ? 'active' : ''}`} 
-            onClick={() => setCurrentView('gestures')}
-          >
-            <MousePointerClick size={18} className="nav-item-icon" />
-            Gestures
-          </button>
-          <button 
-            className={`nav-item ${currentView === 'more' ? 'active' : ''}`} 
-            onClick={() => setCurrentView('more')}
-          >
-            <Settings size={18} className="nav-item-icon" />
-            More
-          </button>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentView === item.id || (item.id === 'sound' && currentView === 'equalizer') || (item.id === 'more' && (currentView === 'fit-test' || currentView === 'ring-earbuds'));
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setCurrentView(item.id)}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="nav-active-pill"
+                    className="nav-active-pill"
+                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                  />
+                )}
+                <Icon size={17} className="nav-item-icon" />
+                <span className="nav-item-label">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </>

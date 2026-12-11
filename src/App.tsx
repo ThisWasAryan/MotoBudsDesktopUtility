@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDeviceStore } from './store/useDeviceStore';
 import { Loader2, Check, RefreshCw, Bluetooth } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 
 import { MainDashboard } from './components/MainDashboard';
 import { SoundMenu } from './components/SoundMenu';
@@ -253,7 +253,7 @@ function App() {
           if (data.hires_raw) parseAndInjectPDU(data.hires_raw);
           if (data.game_raw) parseAndInjectPDU(data.game_raw);
           if (data.inear_raw) parseAndInjectPDU(data.inear_raw);
-          if (data.gestures_raw) console.log('RAW_GESTURE_PAYLOAD=' + data.gestures_raw);
+          if (data.gestures_raw) parseAndInjectPDU(data.gestures_raw);
         } else if (payload.type === 'status') {
           if (payload.status === 'connected' && useDeviceStore.getState().reconnectStatus !== 'idle') {
             useDeviceStore.getState().setReconnectStatus('success');
@@ -396,242 +396,235 @@ function App() {
     const selectedDevice = bluetoothDevices.find((d) => d.mac === selectedMac) || null;
 
     return (
-      <div className="connect-screen">
-        <div className="device-picker-card">
-          <div className="device-picker-header">
-            <img src={budsWithCase} alt="Moto Buds" className="device-picker-thumb" />
-            <div>
-              <h1 className="device-picker-title">Select Your Device</h1>
-              <p className="device-picker-subtitle">
-                Pick your Bluetooth earbuds to register their MAC address
-              </p>
-            </div>
-            <button
-              className="picker-refresh-btn"
-              onClick={() => void loadBluetoothDevices()}
-              disabled={isRefreshingDevices}
-              aria-label="Refresh Bluetooth devices"
-            >
-              <RefreshCw size={15} className={isRefreshingDevices ? 'spinner' : ''} />
-              <span>Refresh</span>
-            </button>
-          </div>
-
-          <div className="device-picker-list" role="listbox" aria-label="Bluetooth devices">
-            {bluetoothDevices.length === 0 ? (
-              <div className="device-picker-empty">
-                {isRefreshingDevices
-                  ? 'Scanning paired Bluetooth devices...'
-                  : 'No Bluetooth devices found.'}
+      <MotionConfig reducedMotion="user">
+        <div className="connect-screen">
+          <div className="device-picker-card">
+            <div className="device-picker-header">
+              <img src={budsWithCase} alt="Moto Buds" className="device-picker-thumb" />
+              <div>
+                <h1 className="device-picker-title">Select Device</h1>
+                <p className="device-picker-subtitle">
+                  Register your earbuds Bluetooth MAC
+                </p>
               </div>
-            ) : (
-              bluetoothDevices.map((dev) => {
-                const isSelected = dev.mac === selectedMac;
-                const isConnectingThis = connectingBtMac === dev.mac;
-                return (
-                  <div
-                    key={dev.mac}
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`device-picker-item ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedMac(dev.mac)}
-                  >
-                    <div className="device-picker-item-left">
-                      <div className={`setting-icon ${dev.connected ? 'accent' : ''}`}>
-                        <Bluetooth size={17} />
-                      </div>
-                      <div className="device-picker-item-text">
-                        <span className="device-picker-name">{dev.name}</span>
-                        <span className="type-mono">{dev.mac}</span>
-                      </div>
-                    </div>
-
-                    <div className="device-picker-item-right">
-                      <span className={`device-status-pill ${dev.connected ? 'connected' : 'disconnected'}`}>
-                        {dev.connected ? 'Connected' : 'Not connected'}
-                      </span>
-                      {!dev.connected && (
-                        <button
-                          className="picker-bt-connect-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleConnectBluetooth(dev.mac);
-                          }}
-                          disabled={isConnectingThis || connectingBtMac !== null}
-                        >
-                          {isConnectingThis ? 'Connecting...' : 'Connect Bluetooth'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <p className="device-picker-hint">
-            If you don&apos;t see your device in the list, please connect your device to the computer first, then click Refresh.
-          </p>
-
-          <div className="manual-mac-section">
-            <button
-              type="button"
-              className="manual-mac-toggle"
-              onClick={() => {
-                setShowManualMac((prev) => !prev);
-                setPickerError(null);
-              }}
-            >
-              {showManualMac ? 'Hide manual MAC entry' : 'Or enter MAC address manually'}
-            </button>
-            {showManualMac && (
-              <div className="manual-mac-row">
-                <input
-                  type="text"
-                  className="manual-mac-input"
-                  placeholder="AA:BB:CC:DD:EE:FF"
-                  value={manualMacInput}
-                  onChange={(e) => setManualMacInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void handleSaveManualMac();
-                  }}
-                  aria-label="Bluetooth MAC address"
-                />
-                <button
-                  type="button"
-                  className="picker-secondary-btn"
-                  onClick={() => void handleSaveManualMac()}
-                >
-                  Save MAC
-                </button>
-              </div>
-            )}
-          </div>
-
-          {pickerError && <div className="device-picker-error">{pickerError}</div>}
-
-          <div className="device-picker-actions">
-            {registeredDevice && (
               <button
-                className="picker-secondary-btn"
+                className="picker-refresh-btn"
+                onClick={() => void loadBluetoothDevices()}
+                disabled={isRefreshingDevices}
+                aria-label="Refresh Bluetooth devices"
+              >
+                <RefreshCw size={15} className={isRefreshingDevices ? 'spinner' : ''} />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div className="device-picker-list" role="listbox" aria-label="Bluetooth devices">
+              {bluetoothDevices.length === 0 ? (
+                <div className="device-picker-empty">
+                  {isRefreshingDevices
+                    ? 'Scanning paired Bluetooth devices...'
+                    : 'No Bluetooth devices found.'}
+                </div>
+              ) : (
+                bluetoothDevices.map((dev) => {
+                  const isSelected = dev.mac === selectedMac;
+                  const isConnectingThis = connectingBtMac === dev.mac;
+                  return (
+                    <div
+                      key={dev.mac}
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`device-picker-item ${isSelected ? 'selected' : ''}`}
+                      onClick={() => setSelectedMac(dev.mac)}
+                    >
+                      <div className="device-picker-item-left">
+                        <div className={`setting-icon ${dev.connected ? 'accent' : ''}`}>
+                          <Bluetooth size={17} />
+                        </div>
+                        <div className="device-picker-item-text">
+                          <span className="device-picker-name">{dev.name}</span>
+                          <span className="type-mono">{dev.mac}</span>
+                        </div>
+                      </div>
+
+                      <div className="device-picker-item-right">
+                        <span className={`device-status-pill ${dev.connected ? 'connected' : 'disconnected'}`}>
+                          {dev.connected ? 'Connected' : 'Not connected'}
+                        </span>
+                        {!dev.connected && (
+                          <button
+                            className="picker-bt-connect-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleConnectBluetooth(dev.mac);
+                            }}
+                            disabled={isConnectingThis || connectingBtMac !== null}
+                          >
+                            {isConnectingThis ? 'Connecting...' : 'Connect Bluetooth'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <p className="device-picker-hint">
+              If you don&apos;t see your device in the list, please connect your device to the computer first, then click Refresh.
+            </p>
+
+            <div className="manual-mac-section">
+              <button
+                type="button"
+                className="manual-mac-toggle"
                 onClick={() => {
-                  setIsRegisteringDevice(false);
-                  setStatusMsg(`${registeredDevice.name} (${registeredDevice.mac}) ready. Click Connect to start.`);
+                  setShowManualMac((prev) => !prev);
+                  setPickerError(null);
                 }}
               >
-                Cancel
+                {showManualMac ? 'Hide manual MAC entry' : 'Or enter MAC address manually'}
               </button>
-            )}
-            {selectedDevice && !selectedDevice.connected && (
+              {showManualMac && (
+                <div className="manual-mac-row">
+                  <input
+                    type="text"
+                    className="manual-mac-input"
+                    placeholder="AA:BB:CC:DD:EE:FF"
+                    value={manualMacInput}
+                    onChange={(e) => setManualMacInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleSaveManualMac();
+                    }}
+                    aria-label="Bluetooth MAC address"
+                  />
+                  <button
+                    type="button"
+                    className="picker-secondary-btn"
+                    onClick={() => void handleSaveManualMac()}
+                  >
+                    Save MAC
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {pickerError && <div className="device-picker-error">{pickerError}</div>}
+
+            <div className="device-picker-actions">
+              {registeredDevice && (
+                <button
+                  className="picker-secondary-btn"
+                  onClick={() => {
+                    setIsRegisteringDevice(false);
+                    setStatusMsg(`${registeredDevice.name} (${registeredDevice.mac}) ready. Click Connect to start.`);
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+              {selectedDevice && !selectedDevice.connected && (
+                <button
+                  className="picker-secondary-btn"
+                  onClick={() => void handleRegisterSelected(false)}
+                  disabled={connectingBtMac !== null}
+                >
+                  Register MAC Only
+                </button>
+              )}
               <button
-                className="picker-secondary-btn"
-                onClick={() => void handleRegisterSelected(false)}
-                disabled={connectingBtMac !== null}
+                className="connect-btn"
+                onClick={() => void handleRegisterSelected(true)}
+                disabled={!selectedDevice || connectingBtMac !== null}
               >
-                Register MAC Only
+                {connectingBtMac ? <Loader2 size={16} className="spinner" /> : null}
+                <span>
+                  {selectedDevice && !selectedDevice.connected ? 'Connect & Register' : 'Register & Connect'}
+                </span>
               </button>
-            )}
-            <button
-              className="connect-btn"
-              onClick={() => void handleRegisterSelected(true)}
-              disabled={!selectedDevice || connectingBtMac !== null}
-            >
-              {connectingBtMac ? <Loader2 size={16} className="spinner" /> : null}
-              <span>
-                {selectedDevice && !selectedDevice.connected ? 'Connect & Register' : 'Register & Connect'}
-              </span>
-            </button>
+            </div>
           </div>
         </div>
-      </div>
+      </MotionConfig>
     );
   }
 
   /* ─── Connection Screen ─── */
   if (!connected) {
     return (
-      <div className="connect-screen">
-        <img src={budsWithCase} alt="Moto Buds" className="connect-hero-image" />
-        <h1 className="connect-title">Moto Buds</h1>
-        <p className="connect-subtitle">{statusMsg}</p>
+      <MotionConfig reducedMotion="user">
+        <div className="connect-screen">
+          <div className="connect-pedestal">
+            <img src={budsWithCase} alt="Moto Buds" className="connect-hero-image" />
+            <h1 className="connect-title">Moto Buds</h1>
+            <p className="connect-subtitle">
+              {statusMsg === 'Syncing device state...' && registeredDevice
+                ? `${registeredDevice.name} (${registeredDevice.mac}) ready. Click Connect to start.`
+                : statusMsg}
+            </p>
 
-        <button
-          className={`connect-btn ${connectionSuccess ? 'success' : ''}`}
-          onClick={() => void connectDevice()}
-          disabled={isInitializing || connectionSuccess}
-          style={connectionSuccess ? { backgroundColor: 'var(--success)', borderColor: 'var(--success)', color: '#000' } : {}}
-        >
-          {isInitializing && !connectionSuccess ? <Loader2 size={18} className="spinner" /> : null}
-          {connectionSuccess ? <Check size={18} /> : null}
-          <span>{connectionSuccess ? 'Connected' : isInitializing ? 'Connecting' : 'Connect'}</span>
-        </button>
+            <button
+              className={`connect-btn ${connectionSuccess ? 'success' : ''}`}
+              onClick={() => void connectDevice()}
+              disabled={isInitializing || connectionSuccess}
+            >
+              {isInitializing && !connectionSuccess ? <Loader2 size={16} className="spinner" /> : null}
+              {connectionSuccess ? <Check size={16} /> : null}
+              <span>{connectionSuccess ? 'Connected' : isInitializing ? 'Connecting' : 'Connect'}</span>
+            </button>
 
-        <button
-          className="change-device-link"
-          onClick={() => {
-            setIsInitializing(false);
-            setConnectionSuccess(false);
-            setIsRegisteringDevice(true);
-          }}
-          disabled={isInitializing}
-        >
-          Re-register / Change Device
-        </button>
+            <button
+              className="change-device-link"
+              onClick={() => {
+                setIsInitializing(false);
+                setConnectionSuccess(false);
+                setIsRegisteringDevice(true);
+              }}
+              disabled={isInitializing}
+            >
+              Re-register / Change Device
+            </button>
 
-        {logs.length > 0 && (
-          <div className="terminal-logs" style={{ marginTop: '24px', width: '320px', textAlign: 'left', fontFamily: 'monospace', fontSize: '11px', color: 'var(--text-3)', background: 'rgba(0,0,0,0.3)', padding: '12px', borderRadius: '8px' }}>
-            {logs.map((log, i) => (
-              <div key={i}>{log}</div>
-            ))}
+            {logs.length > 0 && (
+              <div className="terminal-logs">
+                {logs.map((log, i) => (
+                  <div key={i}>{log}</div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      </MotionConfig>
     );
   }
 
   /* ─── Connected: Two-Column Layout ─── */
   const rightPanelContent = () => {
     switch (currentView) {
-      case 'sound': return <SoundMenu key="sound" />;
       case 'equalizer': return <Equalizer key="equalizer" />;
       case 'fit-test': return <FitTest key="fit-test" />;
       case 'ring-earbuds': return <FindMyDevice key="ring-earbuds" />;
       case 'gestures': return <Gestures key="gestures" />;
       case 'more': return <MoreMenu key="more" />;
-      default: return <WelcomePanel key="welcome" />;
+      case 'sound':
+      default:
+        return <SoundMenu key="sound" />;
     }
   };
 
   return (
-    <div className="app-layout">
-      <div className="left-panel">
-        <MainDashboard />
+    <MotionConfig reducedMotion="user">
+      <div className="app-layout">
+        <div className="left-panel">
+          <MainDashboard />
+        </div>
+        <div className="right-panel">
+          <AnimatePresence mode="wait">
+            {rightPanelContent()}
+          </AnimatePresence>
+        </div>
       </div>
-      <div className="right-panel">
-        <AnimatePresence mode="wait">
-          {rightPanelContent()}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Welcome/Default Right Panel ─── */
-function WelcomePanel() {
-  return (
-    <motion.div
-      className="welcome-panel"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25 }}
-    >
-      <img src={budsWithCase} alt="Moto Buds" className="welcome-image" />
-      <h2 className="welcome-title">Ready to go</h2>
-      <p className="welcome-subtitle">
-        Select a category from the panel to configure your earbuds
-      </p>
-    </motion.div>
+    </MotionConfig>
   );
 }
 
