@@ -36,11 +36,16 @@ export interface DeviceState {
   currentView: 'main' | 'sound' | 'gestures' | 'more' | 'fit-test' | 'ring-earbuds' | 'equalizer';
   reconnectStatus: 'idle' | 'dropping' | 'reconnecting' | 'success';
   minimizeToTray: boolean;
+  registeredDevice: { mac: string; name: string } | null;
+  isRegisteringDevice: boolean;
   
   // Actions
   setDevice: (data: any) => void;
   setConnected: (status: boolean) => void;
   disconnect: () => void;
+  setRegisteredDevice: (device: { mac: string; name: string } | null) => void;
+  setIsRegisteringDevice: (open: boolean) => void;
+  requestReregister: () => void;
   updateStateFromPdu: (pdu: any) => void;
   setAncMode: (mode: number, subMode: number) => void;
   setEqBands: (bands: number[]) => void;
@@ -81,9 +86,21 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   currentView: 'main',
   reconnectStatus: 'idle',
   minimizeToTray: localStorage.getItem('minimizeToTray') === 'true',
+  registeredDevice: null,
+  isRegisteringDevice: false,
 
   setCurrentView: (view) => set({ currentView: view }),
   setReconnectStatus: (status) => set({ reconnectStatus: status }),
+  setRegisteredDevice: (device) => set({ registeredDevice: device }),
+  setIsRegisteringDevice: (open) => set({ isRegisteringDevice: open }),
+  requestReregister: () => set({
+    connected: false,
+    modelId: null,
+    name: null,
+    features: [],
+    currentView: 'main',
+    isRegisteringDevice: true,
+  }),
 
   setDevice: (data) => set({
     modelId: data.modelId,

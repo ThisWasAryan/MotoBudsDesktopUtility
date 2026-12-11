@@ -1,14 +1,21 @@
+import sys
 import time
 import datetime
 import binascii
 from moto_control import MotoBudsController
 
+if len(sys.argv) < 2:
+    print("Usage: python3 backend/diagnostics.py <MAC_ADDRESS>")
+    sys.exit(1)
+
+mac_address = sys.argv[1]
+
 print("=======================================")
 print("Moto Buds Hardware Diagnostics Capture")
 print("=======================================")
-print("Connecting to earbuds...")
+print(f"Connecting to earbuds ({mac_address})...")
 
-controller = MotoBudsController()
+controller = MotoBudsController(mac_address=mac_address)
 if not controller.connect():
     print("[-] Failed to connect. Ensure they are paired and not currently in use by the app.")
     exit(1)

@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, Tray, Menu } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { spawn, execFile } from 'child_process';
+import { spawn, execFile, ChildProcessWithoutNullStreams } from 'child_process';
 import { promisify } from 'util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -10,39 +10,195 @@ const execFileAsync = promisify(execFile);
 
 process.env.APP_ROOT = path.join(__dirname, '..');
 
-// Finds the paired Moto Buds in the OS, so no MAC needs to be hard-coded.
-// MOTO_BUDS_MAC overrides detection for unusual setups.
-async function detectBuds(): Promise<{ mac: string; name: string } | null> {
-  const override = process.env.MOTO_BUDS_MAC?.trim();
-  if (override) return { mac: override, name: 'Moto Buds (MOTO_BUDS_MAC)' };
-  if (process.platform !== 'linux') return null;
+interface RegisteredDevice {
+  mac: string;
+  name: string;
+}
 
-  try {
-    const { stdout } = await execFileAsync('bluetoothctl', ['devices', 'Connected'], { timeout: 5000 });
-    for (const line of stdout.split('\n')) {
-      const match = line.match(/^Device ([0-9A-F:]{17})\s+(.+)$/i);
-      if (match && /moto/i.test(match[2])) return { mac: match[1].toUpperCase(), name: match[2].trim() };
-    }
-  } catch (e) {
-    console.error('bluetoothctl device detection failed', e);
-  }
-  return null;
+interface BluetoothDeviceInfo {
+  mac: string;
+  name: string;
+  connected: boolean;
+}
+
+interface TrayData {
+  battery: {
+    left: number | null;
+    right: number | null;
+    case: number | null;
+    inCaseL: boolean;
+    inCaseR: boolean;
+  };
+  ancMode: number;
+  inEarL: boolean;
+  inEarR: boolean;
 }
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let minimizeToTray = false;
 let isQuitting = false;
-let trayData = { battery: { left: null, right: null, case: null, inCaseL: false, inCaseR: false }, ancMode: 0, inEarL: false, inEarR: false };
-let pythonDaemon: any = null;
+let trayData: TrayData = {
+  battery: { left: null, right: null, case: null, inCaseL: false, inCaseR: false },
+  ancMode: 0,
+  inEarL: false,
+  inEarR: false,
+};
+let pythonDaemon: ChildProcessWithoutNullStreams | null = null;
+let daemonConnected = false;
+let intentionalStop = false;
 
-// A second instance would spawn a second daemon and fight over the RFCOMM port.
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    mainWindow?.show();
-    mainWindow?.focus();
+function getConfigPath(): string {
+  return path.join(app.getPath('userData'), 'registered-device.json');
+}
+
+function loadRegisteredDevice(): RegisteredDevice | null {
+  try {
+    const configPath = getConfigPath();
+    if (!fs.existsSync(configPath)) return null;
+    const raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Partial<RegisteredDevice>;
+    if (typeof raw.mac === 'string' && raw.mac.trim().length > 0) {
+      return {
+        mac: raw.mac.trim().toUpperCase(),
+        name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Moto Buds',
+      };
+    }
+  } catch (err) {
+    console.error('Failed to read registered device config:', err);
+  }
+  return null;
+}
+
+function saveRegisteredDevice(device: RegisteredDevice | null): RegisteredDevice | null {
+  const configPath = getConfigPath();
+  if (!device) {
+    try {
+      if (fs.existsSync(configPath)) fs.unlinkSync(configPath);
+    } catch (err) {
+      console.error('Failed to clear registered device config:', err);
+    }
+    return null;
+  }
+
+  const normalized: RegisteredDevice = {
+    mac: device.mac.trim().toUpperCase(),
+    name: device.name.trim() || 'Moto Buds',
+  };
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  fs.writeFileSync(configPath, JSON.stringify(normalized, null, 2), 'utf8');
+  return normalized;
+}
+
+function getEffectiveRegisteredDevice(): RegisteredDevice | null {
+  const override = process.env.MOTO_BUDS_MAC?.trim();
+  if (override) {
+    return { mac: override.toUpperCase(), name: 'Moto Buds (MOTO_BUDS_MAC)' };
+  }
+  return loadRegisteredDevice();
+}
+
+function parseBluetoothctlDevices(stdout: string): Array<{ mac: string; name: string }> {
+  const devices: Array<{ mac: string; name: string }> = [];
+  for (const line of stdout.split('\n')) {
+    const match = line.match(/^Device\s+([0-9A-F:]{17})\s+(.+)$/i);
+    if (match) {
+      devices.push({
+        mac: match[1].toUpperCase(),
+        name: match[2].trim(),
+      });
+    }
+  }
+  return devices;
+}
+
+async function listBluetoothDevices(): Promise<{ devices: BluetoothDeviceInfo[]; error?: string }> {
+  const result = new Map<string, BluetoothDeviceInfo>();
+  const override = process.env.MOTO_BUDS_MAC?.trim();
+  if (override) {
+    const mac = override.toUpperCase();
+    result.set(mac, { mac, name: 'Moto Buds (MOTO_BUDS_MAC)', connected: true });
+  }
+
+  if (process.platform !== 'linux') {
+    return { devices: Array.from(result.values()) };
+  }
+
+  try {
+    const [{ stdout: allOut }, { stdout: connectedOut }] = await Promise.all([
+      execFileAsync('bluetoothctl', ['devices'], { timeout: 5000 }),
+      execFileAsync('bluetoothctl', ['devices', 'Connected'], { timeout: 5000 }),
+    ]);
+
+    const connectedSet = new Set(parseBluetoothctlDevices(connectedOut).map((d) => d.mac));
+    for (const dev of parseBluetoothctlDevices(allOut)) {
+      result.set(dev.mac, {
+        mac: dev.mac,
+        name: dev.name,
+        connected: connectedSet.has(dev.mac),
+      });
+    }
+    for (const dev of parseBluetoothctlDevices(connectedOut)) {
+      if (!result.has(dev.mac)) {
+        result.set(dev.mac, { mac: dev.mac, name: dev.name, connected: true });
+      }
+    }
+
+    const sorted = Array.from(result.values()).sort((a, b) => {
+      if (a.connected !== b.connected) return a.connected ? -1 : 1;
+      const aMoto = /moto/i.test(a.name);
+      const bMoto = /moto/i.test(b.name);
+      if (aMoto !== bMoto) return aMoto ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    return { devices: sorted };
+  } catch (err) {
+    console.error('bluetoothctl device listing failed:', err);
+    return {
+      devices: Array.from(result.values()),
+      error: 'Could not list Bluetooth devices via bluetoothctl. Make sure Bluetooth is enabled.',
+    };
+  }
+}
+
+async function killStrayDaemons(): Promise<void> {
+  if (process.platform === 'linux') {
+    await execFileAsync('pkill', ['-f', 'moto_control.py.*--daemon'], { timeout: 2000 }).catch(() => undefined);
+  }
+}
+
+async function killDaemon(): Promise<void> {
+  const proc = pythonDaemon;
+  pythonDaemon = null;
+  daemonConnected = false;
+  if (!proc) return;
+
+  intentionalStop = true;
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
+
+  await new Promise<void>((resolve) => {
+    const forceTimer = setTimeout(() => {
+      try {
+        if (proc.exitCode === null && proc.signalCode === null) {
+          proc.kill('SIGKILL');
+        }
+      } catch {
+        // Process already exited.
+      }
+      resolve();
+    }, 500);
+
+    proc.once('close', () => {
+      clearTimeout(forceTimer);
+      resolve();
+    });
+
+    try {
+      proc.kill('SIGTERM');
+    } catch {
+      clearTimeout(forceTimer);
+      resolve();
+    }
   });
 }
 
@@ -78,194 +234,292 @@ function createWindow() {
     }
   });
 
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
   } else {
-    mainWindow.loadFile(path.join(process.env.APP_ROOT, 'dist/index.html'));
+    mainWindow.loadFile(path.join(process.env.APP_ROOT!, 'dist/index.html'));
   }
 }
 
-app.whenReady().then(() => {
-  createWindow();
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    if (app.isReady()) createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
+  mainWindow.moveTop();
+  mainWindow.focus();
+}
 
-  ipcMain.on('set-minimize-to-tray', (event, enabled) => {
-    minimizeToTray = enabled;
+// A second instance would spawn a competing window/daemon; exit immediately before registering lifecycle hooks.
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.exit(0);
+} else {
+  app.on('second-instance', () => {
+    focusMainWindow();
   });
 
-  ipcMain.on('update-tray-tooltip', (event, text) => {
-    if (tray) tray.setToolTip(text);
-  });
+  app.whenReady().then(() => {
+    createWindow();
 
-  ipcMain.on('update-tray-menu', (event, data) => {
-    trayData = data;
+    ipcMain.on('set-minimize-to-tray', (_event, enabled: boolean) => {
+      minimizeToTray = enabled;
+    });
+
+    ipcMain.on('update-tray-tooltip', (_event, text: string) => {
+      if (tray) tray.setToolTip(text);
+    });
+
+    ipcMain.on('update-tray-menu', (_event, data: TrayData) => {
+      trayData = data;
+      buildTrayMenu();
+    });
+
+    function buildTrayMenu() {
+      if (!tray) return;
+
+      const b = trayData.battery;
+      const parts = [
+        `L: ${b.left ?? '--'}%`,
+        `R: ${b.right ?? '--'}%`,
+      ];
+      if ((b.inCaseL || b.inCaseR) && b.case !== null) {
+        parts.push(`Case: ${b.case}%`);
+      }
+      const batteryText = parts.join(' | ');
+
+      const ancMode = trayData.ancMode;
+      const contextMenu = Menu.buildFromTemplate([
+        { label: batteryText, enabled: false },
+        { type: 'separator' },
+        { label: 'Noise Cancellation', type: 'radio', checked: ancMode === 1, click: () => sendMotoCommand({ op: 'anc', mode: 1 }) },
+        { label: 'Transparency', type: 'radio', checked: ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
+        { label: 'Off', type: 'radio', checked: ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
+        { type: 'separator' },
+        { label: 'Open Moto Buds Utility', click: () => focusMainWindow() },
+        { label: 'Quit', click: () => { isQuitting = true; app.quit(); } },
+      ]);
+      tray.setContextMenu(contextMenu);
+    }
+
+    const iconPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'build/icon.png')
+      : path.join(process.env.APP_ROOT!, 'build/icon.png');
+    tray = new Tray(iconPath);
+    tray.setToolTip('Moto Buds');
     buildTrayMenu();
-  });
 
-  function buildTrayMenu() {
-    if (!tray) return;
+    tray.on('click', () => {
+      if (mainWindow?.isVisible()) {
+        mainWindow.hide();
+      } else {
+        focusMainWindow();
+      }
+    });
 
-    const b = trayData.battery;
-    const parts = [
-      `L: ${b.left ?? '--'}%`,
-      `R: ${b.right ?? '--'}%`
-    ];
-    if ((b.inCaseL || b.inCaseR) && b.case !== null) {
-      parts.push(`Case: ${b.case}%`);
-    }
-    let batteryText = parts.join(' | ');
-
-    const ancMode = trayData.ancMode;
-    const contextMenu = Menu.buildFromTemplate([
-      { label: batteryText, enabled: false },
-      { type: 'separator' },
-      { label: 'Noise Cancellation', type: 'radio', checked: ancMode === 1, click: () => sendMotoCommand({ op: 'anc', mode: 1 }) },
-      { label: 'Transparency', type: 'radio', checked: ancMode === 2, click: () => sendMotoCommand({ op: 'anc', mode: 2 }) },
-      { label: 'Off', type: 'radio', checked: ancMode === 0, click: () => sendMotoCommand({ op: 'anc', mode: 0 }) },
-      { type: 'separator' },
-      { label: 'Open Moto Buds Utility', click: () => mainWindow?.show() },
-      { label: 'Quit', click: () => { isQuitting = true; app.quit(); } }
-    ]);
-    tray.setContextMenu(contextMenu);
-  }
-
-  const iconPath = app.isPackaged ? path.join(process.resourcesPath, 'build/icon.png') : path.join(process.env.APP_ROOT!, 'build/icon.png');
-  tray = new Tray(iconPath);
-  tray.setToolTip('Moto Buds');
-  buildTrayMenu();
-
-  tray.on('click', () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide();
-    } else {
-      mainWindow?.show();
-    }
-  });
-
-  function sendMotoCommand(cmdObj: any) {
-    if (pythonDaemon) {
-       try {
+    function sendMotoCommand(cmdObj: Record<string, unknown>) {
+      if (pythonDaemon && !pythonDaemon.killed) {
+        try {
           pythonDaemon.stdin.write(JSON.stringify(cmdObj) + '\n');
-       } catch (e) {}
-    }
-  }
-
-  ipcMain.handle('detect-device', () => detectBuds());
-
-  ipcMain.handle('start-daemon', async () => {
-    if (pythonDaemon) return { status: 'success', message: 'Daemon already running' };
-
-    const buds = await detectBuds();
-    if (!buds) {
-      return {
-        status: 'error',
-        message: 'No paired Moto Buds found. Pair them in your Bluetooth settings and make sure they are connected, then try again.'
-      };
-    }
-
-    // Trusting the device keeps BlueZ from dropping the SPP link on resume.
-    if (process.platform === 'linux' && buds.mac !== '127.0.0.1') {
-      spawn('bluetoothctl', ['trust', buds.mac], { stdio: 'ignore' });
-    }
-
-    const venvPython = path.join(process.env.APP_ROOT!, '.venv/bin/python');
-    const pythonPath = app.isPackaged || !fs.existsSync(venvPython) ? 'python3' : venvPython;
-    const scriptPath = app.isPackaged ? path.join(process.resourcesPath, 'backend/moto_control.py') : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
-    const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT;
-
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = (result: any) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        resolve(result);
-      };
-
-      // Without this the Connect button spins forever when the daemon cannot start.
-      const timeout = setTimeout(() => {
-        finish({ status: 'error', message: `Timed out connecting to ${buds.name} (${buds.mac}).` });
-        pythonDaemon?.kill();
-      }, 30000);
-
-      pythonDaemon = spawn(pythonPath, [scriptPath, '--daemon', '--json', '--mac', buds.mac], { cwd: cwdPath });
-
-      pythonDaemon.on('error', (err: Error) => {
-        finish({ status: 'error', message: `Failed to start Python backend: ${err.message}` });
-        pythonDaemon = null;
-      });
-
-      pythonDaemon.stdout.on('data', (data: Buffer) => {
-         const str = data.toString();
-         const lines = str.split('\n').filter(l => l.trim().length > 0);
-         for (const line of lines) {
-            try {
-               const payload = JSON.parse(line);
-               if (payload.type === 'status' && payload.status === 'connected') {
-                  finish({ status: 'success' });
-               } else if (payload.type === 'error') {
-                  console.error('Python daemon error:', payload.message);
-                  finish({ status: 'error', message: payload.message });
-               }
-               
-               // Route all events to frontend (including status and errors for reconnect logic)
-               if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-                  mainWindow.webContents.send('moto-event', payload);
-               }
-            } catch (e) {
-               console.error("Failed to parse daemon output:", line);
-            }
-         }
-      });
-      
-      pythonDaemon.stderr.on('data', (data: Buffer) => {
-         console.error('Daemon stderr:', data.toString());
-      });
-      
-      pythonDaemon.on('close', (code: number) => {
-         console.log(`Python daemon exited with code ${code}`);
-         pythonDaemon = null;
-         finish({ status: 'error', message: 'Python backend exited before connecting.' });
-         if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-            mainWindow.webContents.send('moto-event', { type: 'error', message: 'Connection lost. Device disconnected.' });
-         }
-      });
-    });
-  });
-
-  // IPC Handler for Moto Commands (now just routing to the daemon stdin)
-  ipcMain.handle('moto-command', async (event, cmdObj: any) => {
-    return new Promise((resolve) => {
-      if (!pythonDaemon) {
-         resolve({ status: 'error', message: 'Daemon is not running' });
-         return;
+        } catch (err) {
+          console.error('Failed to write command to daemon:', err);
+        }
       }
-      
+    }
+
+    ipcMain.handle('get-registered-device', () => getEffectiveRegisteredDevice());
+
+    ipcMain.handle('register-device', (_event, device: RegisteredDevice | null) => {
+      return { status: 'success', device: saveRegisteredDevice(device) };
+    });
+
+    ipcMain.handle('list-bluetooth-devices', () => listBluetoothDevices());
+
+    ipcMain.handle('connect-bluetooth-device', async (_event, mac: string) => {
+      if (process.platform !== 'linux') {
+        return { status: 'error', message: 'Bluetooth connection helper is only supported on Linux.' };
+      }
+      if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(mac)) {
+        return { status: 'error', message: 'Invalid Bluetooth MAC address.' };
+      }
+      const normalizedMac = mac.toUpperCase();
       try {
-         // Write the command to the Python daemon's stdin
-         pythonDaemon.stdin.write(JSON.stringify(cmdObj) + '\n');
-         // We resolve immediately. The UI updates asynchronously when the daemon emits a moto-event
-         resolve({ status: 'success' });
-      } catch (e: any) {
-         resolve({ status: 'error', message: e.message });
+        await execFileAsync('bluetoothctl', ['trust', normalizedMac], { timeout: 5000 }).catch(() => undefined);
+        await execFileAsync('bluetoothctl', ['connect', normalizedMac], { timeout: 15000 });
+        return { status: 'success' };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`bluetoothctl connect ${normalizedMac} failed:`, msg);
+        return {
+          status: 'error',
+          message: 'Could not connect over Bluetooth. Make sure your earbuds are powered on and out of the case, or connect them in OS Bluetooth settings first.',
+        };
+      }
+    });
+
+    ipcMain.handle('stop-daemon', async () => {
+      await killDaemon();
+      await killStrayDaemons();
+      return { status: 'success' };
+    });
+
+    ipcMain.handle('start-daemon', async () => {
+      if (pythonDaemon && daemonConnected) {
+        return { status: 'success', message: 'Daemon already running' };
+      }
+
+      const buds = getEffectiveRegisteredDevice();
+      if (!buds) {
+        return {
+          status: 'error',
+          needsRegistration: true,
+          message: 'No registered Moto Buds device found. Please pick a Bluetooth device to register its MAC address.',
+        };
+      }
+
+      // Kill any stale/failed daemon from a previous attempt before starting fresh.
+      await killDaemon();
+      await killStrayDaemons();
+
+      if (process.platform === 'linux' && buds.mac !== '127.0.0.1') {
+        await execFileAsync('bluetoothctl', ['trust', buds.mac], { timeout: 3000 }).catch(() => undefined);
+      }
+
+      const venvPython = path.join(process.env.APP_ROOT!, '.venv/bin/python');
+      const pythonPath = app.isPackaged || !fs.existsSync(venvPython) ? 'python3' : venvPython;
+      const scriptPath = app.isPackaged
+        ? path.join(process.resourcesPath, 'backend/moto_control.py')
+        : path.join(process.env.APP_ROOT!, 'backend/moto_control.py');
+      const cwdPath = app.isPackaged ? process.resourcesPath : process.env.APP_ROOT!;
+
+      return new Promise((resolve) => {
+        let settled = false;
+        let hasConnected = false;
+        intentionalStop = false;
+
+        const twoDeviceFailureMessage =
+          'Connection failed. You might be connected to two devices at once — please disconnect from your other device and try again.';
+
+        const proc = spawn(pythonPath, [scriptPath, '--daemon', '--json', '--mac', buds.mac], { cwd: cwdPath });
+        pythonDaemon = proc;
+
+        const finish = (result: { status: 'success' | 'error'; message?: string }) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          resolve(result);
+        };
+
+        const abortFailedStart = async (detail: string) => {
+          console.error('Daemon startup failure:', detail);
+          if (pythonDaemon === proc) {
+            await killDaemon();
+          }
+          await killStrayDaemons();
+          finish({ status: 'error', message: twoDeviceFailureMessage });
+        };
+
+        // Without this the Connect button could wait forever if the RFCOMM handshake hangs.
+        const timeout = setTimeout(() => {
+          void abortFailedStart(`Timed out connecting to ${buds.name} (${buds.mac}).`);
+        }, 30000);
+
+        proc.on('error', (err: Error) => {
+          void abortFailedStart(`Failed to start Python backend: ${err.message}`);
+        });
+
+        let stdoutBuffer = '';
+        proc.stdout.on('data', (data: Buffer) => {
+          stdoutBuffer += data.toString();
+          const lines = stdoutBuffer.split('\n');
+          stdoutBuffer = lines.pop() ?? '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            try {
+              const payload = JSON.parse(line) as { type?: string; status?: string; message?: string };
+              if (payload.type === 'status' && payload.status === 'connected') {
+                hasConnected = true;
+                if (pythonDaemon === proc) daemonConnected = true;
+                finish({ status: 'success' });
+              } else if (payload.type === 'error' && !hasConnected) {
+                void abortFailedStart(payload.message ?? 'Unknown daemon startup error');
+                continue;
+              }
+
+              if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+                mainWindow.webContents.send('moto-event', payload);
+              }
+            } catch {
+              console.error('Failed to parse daemon output:', line);
+            }
+          }
+        });
+
+        proc.stderr.on('data', (data: Buffer) => {
+          console.error('Daemon stderr:', data.toString());
+        });
+
+        proc.on('close', (code: number | null) => {
+          console.log(`Python daemon exited with code ${code}`);
+          if (pythonDaemon === proc) {
+            pythonDaemon = null;
+            daemonConnected = false;
+          }
+
+          if (!hasConnected) {
+            void abortFailedStart(`Python backend exited with code ${code} before connecting.`);
+            return;
+          }
+
+          if (!intentionalStop && mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+            mainWindow.webContents.send('moto-event', { type: 'error', message: 'Connection lost. Device disconnected.' });
+          }
+        });
+      });
+    });
+
+    ipcMain.handle('moto-command', async (_event, cmdObj: Record<string, unknown>) => {
+      if (!pythonDaemon || !daemonConnected) {
+        return { status: 'error', message: 'Daemon is not running' };
+      }
+
+      try {
+        pythonDaemon.stdin.write(JSON.stringify(cmdObj) + '\n');
+        return { status: 'success' };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return { status: 'error', message };
+      }
+    });
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
       }
     });
   });
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+  app.on('before-quit', () => {
+    isQuitting = true;
+    intentionalStop = true;
+    if (pythonDaemon && !pythonDaemon.killed) {
+      pythonDaemon.kill('SIGTERM');
+    }
+    pythonDaemon = null;
+    daemonConnected = false;
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
     }
   });
-});
-
-app.on('before-quit', () => {
-  isQuitting = true;
-  pythonDaemon?.kill();
-  pythonDaemon = null;
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+}

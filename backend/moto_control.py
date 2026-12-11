@@ -7,14 +7,13 @@ import sys
 import json
 import subprocess
 
-CLASSIC_MAC = "54:84:50:92:78:AE"
 RFCOMM_PORT = 16
 
 HEAD = b"HEAD"
 TAIL = b"TAIL"
 
 class MotoBudsController:
-    def __init__(self, mac_address=CLASSIC_MAC, port=RFCOMM_PORT, output_json=False, is_daemon=False):
+    def __init__(self, mac_address=None, port=RFCOMM_PORT, output_json=False, is_daemon=False):
         self.mac_address = mac_address
         self.port = port
         self.sock = None
@@ -28,6 +27,9 @@ class MotoBudsController:
             print(msg)
 
     def connect(self):
+        if not self.mac_address:
+            self.log("[-] No MAC address provided.")
+            return False
         self.log(f"[*] Connecting to {self.mac_address} on Port {self.port}...")
         if self.mac_address == "127.0.0.1":
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -46,6 +48,10 @@ class MotoBudsController:
                 time.sleep(0.5)
                 
         self.log("[-] Failed to connect after all attempts.")
+        try:
+            self.sock.close()
+        except Exception:
+            pass
         self.sock = None
         return False
 
@@ -234,7 +240,7 @@ def main():
     parser.add_argument("--keepalive", type=int, help="Keep SPP connection alive for N seconds to capture async events")
     parser.add_argument("--sync", action="store_true", help="Sync startup states (ANC, HiRes, Game, InEar)")
     parser.add_argument("--json", action="store_true", help="Output results in JSON format")
-    parser.add_argument("--mac", type=str, default=CLASSIC_MAC, help="MAC address or 127.0.0.1 for mock")
+    parser.add_argument("--mac", type=str, default=None, help="Bluetooth MAC address or 127.0.0.1 for mock")
     parser.add_argument("--port", type=int, default=RFCOMM_PORT, help="Port")
     
     args = parser.parse_args()
@@ -242,6 +248,16 @@ def main():
     if not any([args.battery, args.info, args.anc is not None, args.game is not None, args.inear is not None, args.volboost is not None, args.hires is not None, args.fit is not None, args.fmd is not None, args.sync, args.daemon]):
         parser.print_help()
         sys.exit(1)
+
+    if not args.mac:
+        if args.daemon:
+            print(json.dumps({"type": "error", "message": "No MAC address provided (--mac is required)"}), flush=True)
+            sys.exit(1)
+        elif args.json:
+            print(json.dumps({"status": "error", "message": "No MAC address provided (--mac is required)"}))
+            sys.exit(1)
+        else:
+            parser.error("--mac is required")
 
     # If this is a UI command (not a keepalive polling script), we must preemptively 
     # kill the background keepalive script, otherwise the RFCOMM socket is locked 
