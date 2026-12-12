@@ -1,6 +1,6 @@
 # Moto Buds Desktop Utility for Linux
 
-> **⚠️ BRANCH & OS NOTICE:** This `dev` branch hosts active **Linux** updates (unified single-canvas UI, interactive Overview Hub, EQ hardware sync, Developer Mode, and responsive layout improvements) — **these changes will be merged into `main` soon.** If you are looking for the **Windows** version, please switch to the [dev-windows branch](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/tree/dev-windows) for Windows-specific files and build instructions.
+> **🖥️ Windows Notice:** Windows development is currently **paused** and earlier Windows releases are buggy — **[Read more](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/dev-windows/README.md)**.
 
 An open-source, full-featured desktop utility for configuring and controlling Motorola Moto Buds on Linux. This project reverse-engineers the proprietary Bluetooth RFCOMM communication protocol used by the official Android application and pairs it with a tactile, anodized-hardware skeuomorphic interface built with React, TypeScript, and Electron.
 
@@ -132,7 +132,7 @@ Pre-built standalone installers for **Debian/Ubuntu-based systems** (`.deb`) and
 
 > **⚠️ Connection Warning:** Ensure your earbuds are connected via your OS Bluetooth manager before clicking **Connect** (or use the in-app **Connect Bluetooth** button in the Device Picker). If multipoint connects your earbuds to two hosts simultaneously and blocks RFCOMM, disconnect the other device first and retry.
 
-> **🖥️ Windows Version:** The Windows codebase is maintained separately on the **[dev-windows branch](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/tree/dev-windows)** with Windows `.exe` / portable artifacts available in **[Releases](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/releases)**.
+> **🖥️ Windows Version:** Windows development is currently **paused** and earlier Windows releases are buggy — **[Read more on the `dev-windows` branch](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/dev-windows/README.md)**.
 
 ## Architecture: How It Works
 
@@ -206,3 +206,7 @@ If multipoint keeps an active control connection open on another device (like yo
 ```bash
 MOTO_BUDS_MAC=AA:BB:CC:DD:EE:FF npm run dev
 ```
+
+---
+
+Maintained by [Aryan Raj](https://thiswasaryan.in) (`hi@thiswasaryan.in`) · Licensed under [GPL-3.0](LICENSE).

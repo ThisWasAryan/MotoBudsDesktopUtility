@@ -1354,6 +1354,7 @@ img {
   padding-top: var(--space-xl);
   text-align: center;
   font-size: 12px;
+  color: var(--text-3);
 }
 
 .more-footer a {

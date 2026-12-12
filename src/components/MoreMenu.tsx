@@ -174,6 +174,11 @@ export const MoreMenu = () => {
         <a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">
           ThisWasAryan / MotoBudsDesktopUtility
         </a>
+        {' · '}
+        <a href="https://thiswasaryan.in" target="_blank" rel="noreferrer">
+          Aryan Raj
+        </a>
+        {' · v3.0.0'}
       </div>
     </PageTransition>
   );

@@ -1,8 +1,18 @@
 {
   "name": "motobudsdesktoputility",
   "private": true,
-  "version": "2.1.0",
-  "author": "ThisWasAryan <aryanrajviiid12@gmail.com>",
+  "version": "3.0.0",
+  "description": "Open-source desktop utility for configuring and controlling Motorola Moto Buds on Linux.",
+  "homepage": "https://thiswasaryan.in",
+  "author": {
+    "name": "Aryan Raj",
+    "email": "hi@thiswasaryan.in",
+    "url": "https://thiswasaryan.in"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThisWasAryan/MotoBudsDesktopUtility.git"
+  },
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
@@ -46,8 +56,9 @@
     "nan": "^2.22.0"
   },
   "build": {
-    "appId": "com.antigravity.motobuds",
+    "appId": "in.thiswasaryan.motobuds",
     "productName": "Moto Buds Utility",
+    "copyright": "Copyright © 2026 Aryan Raj",
     "icon": "build/icon.png",
     "directories": {
       "output": "builds"
@@ -64,9 +75,12 @@
         "deb"
       ],
       "category": "AudioVideo",
+      "maintainer": "Aryan Raj <hi@thiswasaryan.in>",
       "icon": "build/icon.png"
     },
     "deb": {
+      "maintainer": "Aryan Raj <hi@thiswasaryan.in>",
+      "vendor": "Aryan Raj",
       "depends": [
         "python3",
         "bluez"
