@@ -5,14 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#080b10">
     <meta name="color-scheme" content="dark">
-    <meta name="description" content="Control Moto Buds from Windows and Linux. Noise cancellation, equalizer, gestures, battery telemetry and more in one open source desktop utility.">
+    <meta name="author" content="Aryan Raj">
+    <meta name="description" content="Configure and control Motorola Moto Buds on Linux. Unified single-canvas UI, noise control, 10-band EQ hardware sync, Bluetooth device picker, touch gestures, battery telemetry, and more.">
+    <link rel="canonical" href="https://thiswasaryan.github.io/MotoBudsDesktopUtility/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Moto Buds Desktop Utility">
-    <meta property="og:description" content="Your Moto Buds, fully unlocked on desktop. Open source for Windows and Linux.">
+    <meta property="og:description" content="Your Moto Buds, fully unlocked on Linux. Open source v3.0.0 desktop utility with zero hardcoded MACs.">
     <meta property="og:url" content="https://thiswasaryan.github.io/MotoBudsDesktopUtility/">
     <meta property="og:image" content="https://thiswasaryan.github.io/MotoBudsDesktopUtility/assets/brand/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
-    <title>Moto Buds Desktop Utility | Control your earbuds from desktop</title>
+    <title>Moto Buds Desktop Utility | Control your earbuds on Linux</title>
     <link rel="icon" href="assets/brand/icon.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <script src="script.js" defer></script>
@@ -37,7 +39,8 @@
         <nav class="nav-links" id="primary-nav" aria-label="Primary navigation" data-nav>
           <a href="#features">Features</a>
           <a href="#showcase">Screenshots</a>
-          <a href="#open-source">Open source</a>
+          <a href="#open-source">Architecture</a>
+          <a href="download.html">Download</a>
           <a class="nav-github" href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.2.8-.5v-2.2c-3.4.7-4.1-1.5-4.1-1.5-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.2 11.2 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.4 11.4 0 0 0 12 .8Z"/></svg>
             <span>GitHub</span>
@@ -53,15 +56,15 @@
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="shell hero-layout">
           <div class="hero-copy">
-            <div class="eyebrow"><span></span> Open source for Windows &amp; Linux</div>
-            <h1 id="hero-title">Your Moto Buds. <br><em>Fully unlocked</em> on desktop.</h1>
-            <p class="hero-lede">Tune sound, switch noise control, remap gestures, and monitor every battery without reaching for your phone.</p>
+            <div class="eyebrow"><span></span> Open source for Linux · <strong data-version>v3.0.0</strong></div>
+            <h1 id="hero-title">Your Moto Buds. <br><em>Fully unlocked</em> on Linux.</h1>
+            <p class="hero-lede">Switch noise control, sync hardware 10-band EQ curves, pick paired devices with zero hardcoded MACs, remap touch gestures, and track live and last-seen battery telemetry from one unified desktop workstation.</p>
 
             <div class="hero-actions">
               <a class="button button-primary" href="download.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg>
-                Download free
-                <span class="button-version" data-version>v2.1.0</span>
+                Download for Linux
+                <span class="button-version" data-version>v3.0.0</span>
               </a>
               <a class="button button-secondary" href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">
                 <svg class="github-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.4 11.4 0 0 0-3.6 22.2c.6.1.8-.2.8-.5v-2.2c-3.4.7-4.1-1.5-4.1-1.5-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.2 11.2 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.4 11.4 0 0 0 12 .8Z"/></svg>
@@ -70,9 +73,9 @@
             </div>
 
             <ul class="hero-facts" aria-label="Project details">
-              <li><span class="fact-dot"></span><strong data-version>v2.1.0</strong> stable</li>
-              <li>GPLv3 licensed</li>
-              <li>No account required</li>
+              <li><span class="fact-dot"></span><strong data-version>v3.0.0</strong> Linux stable</li>
+              <li>Zero hardcoded MACs</li>
+              <li>GPLv3 · No cloud</li>
             </ul>
           </div>
 
@@ -80,99 +83,124 @@
             <div class="product-plinth" aria-hidden="true"><span>MOTO</span><span>BUDS</span></div>
             <picture class="hero-product">
               <source srcset="assets/product/buds_with_case.webp" type="image/webp">
-              <img src="assets/product/buds_with_case.png" width="1000" height="1000" alt="Moto Buds earbuds beside their charging case">
+              <img src="assets/product/buds_with_case.png" width="1000" height="1000" fetchpriority="high" alt="Moto Buds earbuds beside their charging case">
             </picture>
-            <div class="product-note product-note-top" aria-hidden="true"><span>01</span> Desktop control</div>
-            <div class="product-note product-note-bottom" aria-hidden="true"><span>02</span> No cloud required</div>
+            <div class="product-note product-note-top" aria-hidden="true"><span>01</span> Single-canvas hub</div>
+            <div class="product-note product-note-bottom" aria-hidden="true"><span>02</span> Hardware state sync</div>
           </div>
         </div>
         <a class="scroll-cue" href="#features" aria-label="Scroll to features"><span></span>Explore</a>
       </section>
 
-      <div class="proof-strip" aria-label="Compatibility">
+      <div class="proof-strip" aria-label="Compatibility and platform status">
         <div class="shell proof-inner">
-          <span>Built for the earbuds you already own</span>
+          <span>Verified on native Linux · Moto Buds Bass &amp; Base</span>
           <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4v7.2H3V5.5Zm8.4-1.7L21 2v9.2h-9.6V3.8ZM3 12.1h7.5V20L3 18.6v-6.5Zm8.4 0H21V22l-9.6-1.8v-8.1Z"/></svg>Windows 10 &amp; 11</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.3 0-4 1.7-4 4v2.5c0 1.4-1 2.5-2.2 2.5H5.5C4.7 11 4 11.7 4 12.5v2c0 .8.7 1.5 1.5 1.5h.3c.7 0 1.2.6 1.2 1.2v.3c0 .7.6 1.3 1.3 1.3h7.4c.7 0 1.3-.6 1.3-1.3v-.3c0-.6.5-1.2 1.2-1.2h.3c.8 0 1.5-.7 1.5-1.5v-2c0-.8-.7-1.5-1.5-1.5h-.3c-1.2 0-2.2-1.1-2.2-2.5V6c0-2.3-1.7-4-4-4Zm-1.8 5c.4 0 .8.3.8.8s-.4.7-.8.7-.7-.3-.7-.7.3-.8.7-.8Zm3.6 0c.4 0 .7.3.7.8s-.3.7-.7.7-.8-.3-.8-.7.3-.8.8-.8Z"/></svg>Modern Linux</li>
-            <li><strong>100%</strong> open source</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.3 0-4 1.7-4 4v2.5c0 1.4-1 2.5-2.2 2.5H5.5C4.7 11 4 11.7 4 12.5v2c0 .8.7 1.5 1.5 1.5h.3c.7 0 1.2.6 1.2 1.2v.3c0 .7.6 1.3 1.3 1.3h7.4c.7 0 1.3-.6 1.3-1.3v-.3c0-.6.5-1.2 1.2-1.2h.3c.8 0 1.5-.7 1.5-1.5v-2c0-.8-.7-1.5-1.5-1.5h-.3c-1.2 0-2.2-1.1-2.2-2.5V6c0-2.3-1.7-4-4-4Zm-1.8 5c.4 0 .8.3.8.8s-.4.7-.8.7-.7-.3-.7-.7.3-.8.7-.8Zm3.6 0c.4 0 .7.3.7.8s-.3.7-.7.7-.8-.3-.8-.7.3-.8.8-.8Z"/></svg>DEB &amp; AppImage</li>
+            <li><strong>RFCOMM CH 16</strong> Direct Protocol</li>
+            <li><strong>100%</strong> Open Source</li>
           </ul>
         </div>
       </div>
 
+      <aside class="windows-banner" aria-label="Windows support notice">
+        <div class="shell windows-banner-inner">
+          <div class="windows-banner-copy">
+            <span class="status-badge status-badge-warn"><i></i> Windows paused</span>
+            <p><strong>Windows development is paused:</strong> Earlier Windows releases (<code>v2.1.0</code>) are buggy and fail out of the box.</p>
+          </div>
+          <a class="windows-banner-link" href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/dev-windows/README.md" target="_blank" rel="noreferrer">Read more on <code>dev-windows</code> ↗</a>
+        </div>
+      </aside>
+
       <section class="section features" id="features" aria-labelledby="features-title">
         <div class="shell">
           <div class="section-heading reveal">
-            <div><p class="kicker">One utility. Total control.</p><h2 id="features-title">Everything your earbuds can do, <br><span>now on your desktop.</span></h2></div>
-            <p>See what each control does before you install the utility.</p>
+            <div><p class="kicker">Unified workstation. Zero clutter.</p><h2 id="features-title">Everything your earbuds can do, <br><span>redesigned for desktop speed.</span></h2></div>
+            <p>Click any capability below to jump straight to its live interface view.</p>
           </div>
 
           <div class="feature-grid">
-            <article class="feature-card feature-card-wide noise-card reveal" data-feature-link tabindex="0" data-feature-shot="sound">
+            <article class="feature-card feature-card-wide noise-card reveal" data-feature-link tabindex="0" data-feature-shot="overview">
               <div class="feature-number">01</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 12h2m12 0h2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M7.7 16.3l-1.4 1.4M12 4v2m0 12v2"/></svg></span><h3>Active Noise Control</h3><p>Select Off, Transparency, or Active Noise Cancellation. The interface waits for confirmation from the earbuds before showing the new mode.</p></div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 12h2m12 0h2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M7.7 16.3l-1.4 1.4M12 4v2m0 12v2"/></svg></span><h3>Active Noise Control</h3><p>Labeled <strong>Off</strong>, <strong>Transparency</strong>, and <strong>ANC</strong> rocker right on the Overview Hub and sub-view status bar — waiting for earbud ACK frames before confirming mode changes.</p></div>
               <picture class="anc-demo-img">
-                <img src="assets/screenshots/anc_slider.png" alt="ANC slider">
+                <source srcset="assets/screenshots/anc_slider.webp" type="image/webp">
+                <img src="assets/screenshots/anc_slider.png" width="935" height="107" loading="lazy" alt="Labeled Noise Control rocker showing Off, Transparency, and ANC">
               </picture>
             </article>
 
             <article class="feature-card battery-card reveal" data-feature-link tabindex="0" data-feature-shot="overview">
               <div class="feature-number">02</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M7 7h10v14H7zM10 3h4v4M9.5 11h5M12 8.5v5"/></svg></span><h3>Battery Monitoring</h3><p>Check the left earbud, right earbud, and charging case separately. Charging and in ear indicators update with the device.</p></div>
-              <div class="battery-orbits" aria-hidden="true"><span><strong>80</strong>%<small>L</small></span><span><strong>76</strong>%<small>R</small></span><span><strong>92</strong>%<small>CASE</small></span></div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M7 7h10v14H7zM10 3h4v4M9.5 11h5M12 8.5v5"/></svg></span><h3>Battery &amp; Case Memory</h3><p>Track Left, Right, charging, and in-ear state separately — plus persistent <em>Case last seen</em> telemetry when both buds leave the case.</p></div>
+              <div class="battery-orbits" aria-hidden="true"><span><strong>92</strong>%<small>L</small></span><span><strong>88</strong>%<small>R</small></span><span><strong>84</strong>%<small>CASE</small></span></div>
             </article>
 
             <article class="feature-card eq-card reveal" data-feature-link tabindex="0" data-feature-shot="equalizer">
               <div class="feature-number">03</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 5v14M10 5v14M16 5v14M22 5v14M2 9h4m2 6h4m2-7h4m2 5h4"/></svg></span><h3>10 Band Equalizer</h3><p>Choose a built in sound preset or adjust ten frequency bands to create a custom profile.</p></div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 5v14M10 5v14M16 5v14M22 5v14M2 9h4m2 6h4m2-7h4m2 5h4"/></svg></span><h3>10-Band EQ &amp; Hardware Sync</h3><p>Reads your earbuds' active EQ curve on connect via <code>0x0305</code>, highlights matching presets, and tunes 10 studio bands in real time.</p></div>
               <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </article>
 
             <article class="feature-card gesture-card reveal" data-feature-link tabindex="0" data-feature-shot="gestures">
               <div class="feature-number">04</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M8 11V7a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-2a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-3L3 14.5A2 2 0 0 1 6 12l2 2"/></svg></span><h3>Gesture Controls</h3><p>Set double tap, triple tap, and press and hold actions independently for the left and right earbuds.</p></div>
-              <div class="gesture-visual" aria-hidden="true"><picture><source srcset="assets/product/right_bud.webp" type="image/webp"><img src="assets/product/right_bud.png" alt=""></picture><span class="tap-ring"></span><span class="tap-ring ring-two"></span></div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M8 11V7a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-2a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-3L3 14.5A2 2 0 0 1 6 12l2 2"/></svg></span><h3>Touch Gestures &amp; MPRIS</h3><p>Remap Double Tap, Triple Tap, and Press &amp; Hold per earbud, bridged natively to Linux media playback via <code>mpris-proxy</code>.</p></div>
+              <div class="gesture-visual" aria-hidden="true"><picture><source srcset="assets/product/right_bud.webp" type="image/webp"><img src="assets/product/right_bud.png" width="1000" height="1000" loading="lazy" alt=""></picture><span class="tap-ring"></span><span class="tap-ring ring-two"></span></div>
             </article>
 
-            <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="sound">
+            <article class="feature-card picker-card reveal" data-feature-link tabindex="0" data-feature-shot="picker">
               <div class="feature-number">05</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><h3>Hi Res Audio</h3><p>Enable the LDAC codec on Linux for higher resolution Bluetooth audio. The utility handles the required reconnection automatically.</p></div>
-              <div class="hires-visual" aria-hidden="true"><span>LDAC</span></div>
-              <span class="feature-tag">Linux only</span>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span><h3>Device Picker &amp; Auto-Connect</h3><p>Zero hardcoded MACs. Select paired earbuds on first launch, connect Bluetooth inline, fall back to manual MAC entry, or re-pick anytime.</p></div>
+              <div class="mode-pills" aria-hidden="true"><span><i></i> Auto-detect paired buds</span><span><i></i> Auto-Connect on launch</span></div>
             </article>
 
             <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="sound">
               <div class="feature-number">06</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg></span><h3>Game Mode</h3><p>Reduce Bluetooth audio latency for games and video. Game Mode and Hi Res Audio remain mutually exclusive.</p></div>
-              <div class="game-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg></div>
-              <span class="feature-tag">Low latency</span>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M2 12h3l2-7 4 14 4-14 2 7h5"/></svg></span><h3>Hi-Res Audio (LDAC)</h3><p>Enable 990 kbps LDAC over PipeWire. Automatically survives the earbuds' codec reset and re-establishes your link.</p></div>
+              <div class="hires-visual" aria-hidden="true"><span>LDAC</span></div>
+              <span class="feature-tag">PipeWire A2DP</span>
             </article>
 
             <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="sound">
               <div class="feature-number">07</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><h3>Volume Booster</h3><p>Enable the earbuds built in volume boost when the normal system output level is not enough.</p></div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg></span><h3>Game Mode</h3><p>Drop wireless latency for games and video with automatic conflict guards against mutually exclusive Hi-Res LDAC.</p></div>
+              <div class="game-visual" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg></div>
+              <span class="feature-tag">Low latency</span>
+            </article>
+
+            <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="sound">
+              <div class="feature-number">08</div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span><h3>Volume Booster</h3><p>Toggle hardware-level gain boost directly on the earbuds' DSP when standard OS output levels are not enough.</p></div>
               <div class="volume-visual" aria-hidden="true"><div class="volume-bar"><i></i><i></i><i></i><i class="boosted"></i></div></div>
-              <span class="feature-tag">One click toggle</span>
+              <span class="feature-tag">One-click boost</span>
             </article>
 
             <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="find">
-              <div class="feature-number">08</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><h3>Find My Device</h3><p>Ring the left or right earbud separately. A safety check prevents ringing an earbud that is detected inside your ear.</p></div>
+              <div class="feature-number">09</div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><h3>Find My Device</h3><p>Ring <strong>Left</strong>, <strong>Right</strong>, or <strong>Both</strong> earbuds directly from Overview or Find My Device — guarded by in-ear safety prompts.</p></div>
               <div class="find-visual" aria-hidden="true"><div class="ping-ring"></div><div class="ping-dot"></div></div>
-              <span class="feature-tag">Left and right controls</span>
+              <span class="feature-tag">Left · Right · Both</span>
             </article>
 
             <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="fit">
-              <div class="feature-number">09</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><h3>Ear Tip Fit Test</h3><p>Run an acoustic seal test and receive a separate pass or fail result for each earbud.</p></div>
+              <div class="feature-number">10</div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><h3>Ear Tip Fit Test</h3><p>Run an acoustic seal check and see independent Left and Right pass/fail results right back on the Overview card.</p></div>
               <div class="fit-visual" aria-hidden="true"><span class="fit-check">✓ Good fit</span></div>
-              <span class="feature-tag">Independent results</span>
+              <span class="feature-tag">Independent diagnostics</span>
             </article>
 
-            <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-section="tray">
-              <div class="feature-number">10</div>
-              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H4zM8 21h8m-4-4v4M7 9h3m4 0h3M7 13h10"/></svg></span><h3>System Tray Controls</h3><p>Keep the utility running in the background. Check battery levels and change noise control from the tray.</p></div>
-              <span class="feature-tag">Windows and Linux</span>
+            <article class="feature-card compact reveal" data-feature-link tabindex="0" data-feature-shot="settings">
+              <div class="feature-number">11</div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span><h3>Developer Mode Log Trace</h3><p>Inspect live daemon logs, Bluetooth handshakes, and raw PDU hex traces inside a bottom-right HUD across connect and settings.</p></div>
+              <div class="dev-visual" aria-hidden="true"><code>0x0305 · ACK</code></div>
+              <span class="feature-tag">Live telemetry</span>
+            </article>
+
+            <article class="feature-card feature-card-full compact reveal" data-feature-link tabindex="0" data-feature-section="tray">
+              <div class="feature-number">12</div>
+              <div class="feature-copy"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H4zM8 21h8m-4-4v4M7 9h3m4 0h3M7 13h10"/></svg></span><h3>Dynamic Linux System Tray &amp; Single-Instance Lock</h3><p>Rebuilds the tray menu natively on state changes without D-Bus scrollbar bugs, enforces in-ear guards before switching Noise Control, displays live L/R/Case percentages on hover, and restores the running background window when relaunched.</p></div>
+              <div class="utility-tags" aria-hidden="true"><span>No duplicate instances</span><span>Lifecycle-hardened RFCOMM</span></div>
+              <span class="feature-tag">Linux Desktop Native</span>
             </article>
           </div>
         </div>
@@ -181,31 +209,34 @@
       <section class="section showcase" id="showcase" aria-labelledby="showcase-title">
         <div class="shell">
           <div class="showcase-heading reveal">
-            <p class="kicker">Inside the utility</p>
-            <h2 id="showcase-title">Familiar in seconds. <br><span>Powerful for years.</span></h2>
-            <p>A focused interface that keeps every control easy to find.</p>
+            <p class="kicker">Inside v3.0.0</p>
+            <h2 id="showcase-title">One unified canvas. <br><span>Nine purpose-built views.</span></h2>
+            <p>Every screen captured from the v3.0.0 Linux release — from first-launch Bluetooth registration to 10-band studio faders and live protocol logs.</p>
           </div>
 
           <div class="showcase-layout reveal">
             <div class="showcase-tabs" role="tablist" aria-label="Application screenshots">
-              <button role="tab" aria-selected="true" aria-controls="showcase-panel" id="tab-overview" data-shot="overview"><span>01</span>Overview</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-sound" data-shot="sound" tabindex="-1"><span>02</span>Sound</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-equalizer" data-shot="equalizer" tabindex="-1"><span>03</span>Equalizer</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-gestures" data-shot="gestures" tabindex="-1"><span>04</span>Gestures</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-find" data-shot="find" tabindex="-1"><span>05</span>Find device</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-fit" data-shot="fit" tabindex="-1"><span>06</span>Fit test</button>
-              <button role="tab" aria-selected="false" aria-controls="showcase-panel" id="tab-settings" data-shot="settings" tabindex="-1"><span>07</span>Settings</button>
+              <button type="button" role="tab" aria-selected="true" id="tab-overview" data-shot="overview"><span>01</span>Overview Hub</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-picker" data-shot="picker" tabindex="-1"><span>02</span>Device Picker</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-connect" data-shot="connect" tabindex="-1"><span>03</span>Connect Screen</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-sound" data-shot="sound" tabindex="-1"><span>04</span>Sound &amp; LDAC</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-equalizer" data-shot="equalizer" tabindex="-1"><span>05</span>10-Band EQ</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-gestures" data-shot="gestures" tabindex="-1"><span>06</span>Touch Gestures</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-fit" data-shot="fit" tabindex="-1"><span>07</span>Ear Tip Fit Test</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-find" data-shot="find" tabindex="-1"><span>08</span>Find My Device</button>
+              <button type="button" role="tab" aria-selected="false" id="tab-settings" data-shot="settings" tabindex="-1"><span>09</span>Prefs &amp; Dev Mode</button>
             </div>
 
             <div class="showcase-panel" id="showcase-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
               <div class="showcase-window">
-                <div class="window-bar"><div class="window-dots"><i></i><i></i><i></i></div><span data-shot-label>Device overview</span><span class="window-status"><i></i> Live device state</span></div>
+                <div class="window-bar"><div class="window-dots"><i></i><i></i><i></i></div><span data-shot-label>Overview Hub</span><span class="window-status"><i></i> v3.0.0 Linux UI</span></div>
+                <div class="shot-loader" aria-hidden="true"><span class="shot-spinner"></span><span>Loading view…</span></div>
                 <picture data-shot-picture>
                   <source srcset="assets/screenshots/overview.webp" type="image/webp" data-shot-source>
-                  <img src="assets/screenshots/overview.png" width="1252" height="923" alt="Moto Buds dashboard with battery and noise control information" data-shot-image>
+                  <img src="assets/screenshots/overview.png" width="2040" height="1440" alt="Moto Buds v3.0.0 Overview Hub with Noise Control, 10-band EQ spectrum, and Ring controls" data-shot-image>
                 </picture>
               </div>
-              <div class="showcase-caption"><span data-shot-index>01 / 07</span><div><h3 data-shot-title>Device status at a glance</h3><p data-shot-copy>Check each battery, current noise control mode, charging state, and enabled sound features from the main dashboard.</p></div></div>
+              <div class="showcase-caption"><span data-shot-index>01 / 09</span><div><h3 data-shot-title>Everything important, zero sidebar clutter</h3><p data-shot-copy>Control ANC, EQ presets, Audio modes, Preferences, and Ring Left/Right/Both from one unified workstation while keeping Case last-seen memory visible.</p></div></div>
             </div>
           </div>
         </div>
@@ -216,24 +247,34 @@
           <div class="tray-copy reveal">
             <p class="kicker">Quietly running. Always ready.</p>
             <h2 id="tray-title">Control without <br><span>opening a window.</span></h2>
-            <p>Keep the utility in your system tray and check batteries or change noise control without interrupting your work.</p>
+            <p>Minimize Moto Buds Utility to your Linux system tray for dynamic quick-access menus, live battery hover telemetry, and zero duplicate background instances.</p>
             <ul class="check-list">
-              <li><span>01</span>Battery levels on hover</li>
-              <li><span>02</span>Noise control from the tray menu</li>
-              <li><span>03</span>Background operation when closed</li>
+              <li><span>01</span><div>Dynamic Linux tray menu — rebuilds cleanly without scrollbar artifacts</div></li>
+              <li><span>02</span><div>Live Left, Right, and Case percentages on tray hover</div></li>
+              <li><span>03</span><div>Smart in-ear guards + <code>Open</code> shown only while hidden in tray</div></li>
             </ul>
           </div>
 
           <div class="tray-stage reveal">
-            <div class="tray-card tray-card-menu">
-              <div class="tray-card-label">Quick controls</div>
-              <picture><source srcset="assets/tray/tray-menu.webp" type="image/webp"><img src="assets/tray/tray-menu.png" width="504" height="293" alt="System tray menu with noise control shortcuts"></picture>
+            <div class="tray-card tray-card-menu" aria-label="v3.0.0 dynamic Linux tray menu preview">
+              <div class="tray-card-label">v3.0.0 Dynamic Tray Menu</div>
+              <div class="mock-tray-menu">
+                <div class="mock-tray-header">Moto Buds Bass · L: 92% · R: 88%</div>
+                <div class="mock-tray-sep"></div>
+                <div class="mock-tray-item active"><i>●</i> Noise Cancellation</div>
+                <div class="mock-tray-item"><i>○</i> Transparency</div>
+                <div class="mock-tray-item"><i>○</i> Off</div>
+                <div class="mock-tray-sep"></div>
+                <div class="mock-tray-item">Open Moto Buds Utility</div>
+                <div class="mock-tray-item">Disconnect</div>
+                <div class="mock-tray-item muted">Quit</div>
+              </div>
             </div>
             <div class="tray-card tray-card-hover">
-              <div class="tray-card-label">Live battery telemetry</div>
-              <picture><source srcset="assets/tray/tray-case.webp" type="image/webp"><img src="assets/tray/tray-case.png" width="480" height="132" alt="System tray tooltip showing earbuds and charging case battery levels"></picture>
+              <div class="tray-card-label">Live battery telemetry tooltip</div>
+              <picture><source srcset="assets/tray/tray-case.webp" type="image/webp"><img src="assets/tray/tray-case.png" width="480" height="132" loading="lazy" alt="System tray tooltip showing earbuds and charging case battery levels"></picture>
             </div>
-            <picture class="tray-product"><source srcset="assets/product/case_closed.webp" type="image/webp"><img src="assets/product/case_closed.png" width="1000" height="1000" alt="Moto Buds charging case"></picture>
+            <picture class="tray-product"><source srcset="assets/product/case_closed.webp" type="image/webp"><img src="assets/product/case_closed.png" width="1000" height="1000" loading="lazy" alt="Moto Buds charging case"></picture>
           </div>
         </div>
       </section>
@@ -242,8 +283,8 @@
         <div class="shell source-grid">
           <div class="source-copy reveal">
             <p class="kicker">Open by design</p>
-            <h2 id="source-title">No black boxes. <br><span>Just your earbuds.</span></h2>
-            <p>Moto Buds Desktop Utility is a community project licensed under GPLv3. Its contributors studied the Bluetooth protocol so desktop users can access controls that were previously limited to the phone app.</p>
+            <h2 id="source-title">No black boxes. <br><span>Direct RFCOMM control.</span></h2>
+            <p>Licensed under GPLv3 and built without proprietary telemetry. Every command runs locally between the React UI, Electron IPC, and the Python RFCOMM daemon over Bluetooth Channel 16.</p>
             <div class="source-actions">
               <a class="text-link" href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">Browse the source <span>↗</span></a>
               <a class="text-link" href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/PROTOCOL.md" target="_blank" rel="noreferrer">Read the protocol <span>↗</span></a>
@@ -259,23 +300,23 @@
             <div class="protocol-flow">
               <div class="protocol-step">
                 <span class="protocol-index">01</span>
-                <div><strong>You choose a control</strong><p>The Electron interface sends a small command to the local service.</p></div>
-                <code>anc&nbsp; mode: 1</code>
+                <div><strong>Pick device or trigger control</strong><p>Electron resolves paired earbuds via <code>bluetoothctl</code> and relays UI commands over IPC.</p></div>
+                <code>0x0200 · ANC</code>
               </div>
               <div class="protocol-connector" aria-hidden="true"><i></i></div>
               <div class="protocol-step">
                 <span class="protocol-index">02</span>
-                <div><strong>The packet is built locally</strong><p>The Python service adds the protocol opcode, payload, and CRC32 check.</p></div>
-                <code>RFCOMM&nbsp; CH 16</code>
+                <div><strong>Python daemon frames the packet</strong><p><code>moto_control.py</code> trusts the MAC, starts <code>mpris-proxy</code>, and sends CRC32 frames.</p></div>
+                <code>RFCOMM CH 16</code>
               </div>
               <div class="protocol-connector" aria-hidden="true"><i></i></div>
               <div class="protocol-step protocol-step-confirmed">
                 <span class="protocol-index">03</span>
-                <div><strong>The earbuds confirm the change</strong><p>The screen updates after the hardware response arrives, so it reflects the real device state.</p></div>
-                <code>ACK&nbsp; CONFIRMED</code>
+                <div><strong>Earbuds confirm state &amp; EQ</strong><p>Telemetry PDUs sync battery, ANC, and <code>0x0305</code> custom EQ curves back to React.</p></div>
+                <code>ACK CONFIRMED</code>
               </div>
             </div>
-            <div class="protocol-footer"><span>No cloud</span><span>No account</span><span>Protocol documented</span><span>GPLv3</span></div>
+            <div class="protocol-footer"><span>Zero hardcoded MACs</span><span>No cloud</span><span>Protocol documented</span><span>GPLv3</span></div>
           </div>
         </div>
       </section>
@@ -283,12 +324,12 @@
       <section class="final-cta" aria-labelledby="cta-title">
         <div class="cta-glow" aria-hidden="true"></div>
         <div class="shell cta-inner reveal">
-          <picture><source srcset="assets/product/buds_front.webp" type="image/webp"><img src="assets/product/buds_front.png" width="1000" height="1000" alt="Front view of Moto Buds earbuds"></picture>
+          <picture><source srcset="assets/product/buds_front.webp" type="image/webp"><img src="assets/product/buds_front.png" width="1000" height="1000" loading="lazy" alt="Front view of Moto Buds earbuds"></picture>
           <div>
-            <p class="kicker">Ready when you are</p>
-            <h2 id="cta-title">Give your Moto Buds <br><span>a proper desktop.</span></h2>
-            <p>Free, open source, and built for the hardware you already own.</p>
-            <a class="button button-primary" href="download.html">Choose your download <span aria-hidden="true">→</span></a>
+            <p class="kicker">Ready for Linux</p>
+            <h2 id="cta-title">Give your Moto Buds <br><span>a proper Linux home.</span></h2>
+            <p>Install the <strong data-version>v3.0.0</strong> Debian package or portable AppImage — free, open source, and hardware-verified.</p>
+            <a class="button button-primary" href="download.html">Download for Linux <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
@@ -298,13 +339,13 @@
       <div class="shell footer-grid">
         <div class="footer-brand">
           <a class="brand" href="#top"><span class="brand-mark"><img src="assets/brand/icon.png" alt="" width="36" height="36"></span><span>Moto Buds <small>Desktop Utility</small></span></a>
-          <p>An independent, open source desktop companion for Motorola Moto Buds.</p>
+          <p>An independent, open source Linux utility for Motorola Moto Buds — designed and built by <a href="https://thiswasaryan.in" target="_blank" rel="noreferrer">Aryan Raj</a>.</p>
         </div>
-        <div class="footer-links"><strong>Project</strong><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">Source code</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/releases/latest" target="_blank" rel="noreferrer">Latest release</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/issues" target="_blank" rel="noreferrer">Report an issue</a></div>
-        <div class="footer-links"><strong>Resources</strong><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contribute</a><a href="https://youtu.be/_nepY64ECYo" target="_blank" rel="noreferrer">Video walkthrough</a></div>
+        <div class="footer-links"><strong>Project</strong><a href="download.html">Linux downloads</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility" target="_blank" rel="noreferrer">Source code</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/releases/latest" target="_blank" rel="noreferrer">Latest release</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/issues" target="_blank" rel="noreferrer">Report an issue</a></div>
+        <div class="footer-links"><strong>Resources</strong><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/dev-windows/README.md" target="_blank" rel="noreferrer">Windows status (paused)</a><a href="https://thiswasaryan.in" target="_blank" rel="noreferrer">thiswasaryan.in</a><a href="mailto:hi@thiswasaryan.in">hi@thiswasaryan.in</a></div>
       </div>
       <div class="shell footer-bottom">
-        <p>© <span data-year></span> Aryan Raj · Released under <a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/LICENSE" target="_blank" rel="noreferrer">GPLv3</a></p>
+        <p>© <span data-year></span> <a href="https://thiswasaryan.in" target="_blank" rel="noreferrer">Aryan Raj</a> · Released under <a href="https://github.com/ThisWasAryan/MotoBudsDesktopUtility/blob/main/LICENSE" target="_blank" rel="noreferrer">GPLv3</a></p>
         <p>Moto Buds and Motorola are trademarks of their respective owners. This project is not affiliated with or endorsed by Motorola.</p>
       </div>
     </footer>

@@ -1,14 +1,10 @@
-# Moto Buds Desktop Utility - Website
+# Moto Buds Desktop Utility — Website
 
-This branch (`gh-pages`) contains the source code for the official landing page and promotional website for the Moto Buds Desktop Utility.
+This branch (`gh-pages`) hosts the static landing page and download portal for **Moto Buds Desktop Utility** (`v3.0.0` Linux release).
 
 ## About This Branch
 
-- **Purpose**: This branch is dedicated strictly to the frontend web assets (HTML, CSS, JS, and images) that showcase the application's features, protocol documentation, and download links.
-- **Deployment**: The contents of this branch are served via GitHub Pages. 
-- **Separation of Concerns**: Please note that the actual source code for the desktop application resides on the `main` branch. This `gh-pages` branch is completely independent and should not contain application code.
-
-## Live Preview
-
-You can view the live deployed website here:
-[https://thiswasaryan.github.io/MotoBudsDesktopUtility/](https://thiswasaryan.github.io/MotoBudsDesktopUtility/)
+- **Purpose:** Contains static HTML, CSS, JavaScript, screenshots, and brand assets showcasing the unified single-canvas Linux utility and linking to official `.deb` / `.AppImage` releases.
+- **Deployment:** Served directly via GitHub Pages at [https://thiswasaryan.github.io/MotoBudsDesktopUtility/](https://thiswasaryan.github.io/MotoBudsDesktopUtility/).
+- **Windows Notice:** Windows development is currently paused on the `dev-windows` branch; the website surfaces this status clearly and directs Windows visitors to source-build instructions rather than unstable `v2.1.0` installers.
+- **Application Source:** Lives on the [`main`](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/tree/main) and [`dev`](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/tree/dev) branches.
