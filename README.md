@@ -1,8 +1,19 @@
 # Moto Buds Desktop Utility for Windows
 
-An open-source, fully-featured desktop utility for configuring and controlling Motorola Moto Buds natively on Windows. This project successfully reverse-engineers the proprietary Bluetooth RFCOMM communication protocol used by the official Android application and implements a beautiful, premium skeuomorphic desktop user interface using React and Electron.
+> [!WARNING]
+> **Windows Development Status — Paused / At a Halt**
+>
+> Development and maintenance of the Windows build (`dev-windows`) are **currently paused** due to ongoing difficulties testing Bluetooth RFCOMM changes on Windows and a lack of community help/testers for Windows hardware verification. Active development continues on **Linux** on the [`main`](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/tree/main) branch.
+>
+> **Important Notice for `v2.1.0` Windows Users:**
+> - **Pre-built Windows binaries for `v2.1.0` will NOT work out of the box and are considered unstable.**
+> - `v2.1.0` on Windows contains a **hardcoded Bluetooth MAC address bug** (`CLASSIC_MAC = "54:84:50:92:78:AE"` in `backend/moto_control.py`), meaning it will attempt to connect to the developer's device instead of yours.
+> - **Workaround:** If you want to use this on Windows, you must **clone the `dev-windows` branch, manually replace `CLASSIC_MAC` in `backend/moto_control.py` with your own earbuds' MAC address, and build from source** (see [Building from Source](#building-from-source) below).
+> - If you run Windows and want to help test or maintain Windows support (including porting the Linux Bluetooth Device Picker and v3 UI), please open an Issue or Pull Request!
 
-**This is the `dev-windows` branch**, specifically tailored and compiled as a standalone native Windows executable.
+An open-source, desktop utility for configuring and controlling Motorola Moto Buds natively on Windows. This project reverse-engineers the proprietary Bluetooth RFCOMM communication protocol used by the official Android application and pairs it with a skeuomorphic desktop interface built with React and Electron.
+
+**This is the `dev-windows` branch**, preserved for reference and manual source builds while Windows releases are paused.
 
 ## System Tray Integration & Background Operation
 
@@ -129,27 +140,23 @@ The following functionalities are confirmed to be **100% working natively on Win
 
 ## Installation & Download
 
-MotoBudsDesktopUtility provides pre-compiled binaries that include absolutely everything you need, bundling a local Python environment so you do not need to install Python or any dependencies on your system.
-
-1. **Download the latest release**: Navigate to the [Releases](https://github.com/ThisWasAryan/MotoBudsDesktopUtility/releases) page.
-2. **Choose your version**:
-   - `MotoBudsDesktopUtility Setup X.X.X.exe` (Recommended: Full installation wizard that adds the app to your Start Menu and creates shortcuts).
-   - `MotoBudsDesktopUtility X.X.X.exe` (Portable: Runs instantly without installation).
-3. **Run the application**: Make sure your Moto Buds are connected to your Windows Bluetooth settings before clicking "Connect" in the app!
+> [!CAUTION]
+> **Do not expect the `v2.1.0` Windows `.exe` downloads to work out of the box.** Because `v2.1.0` has a hardcoded Bluetooth MAC address (`CLASSIC_MAC` in `backend/moto_control.py`) and pre-dates the Bluetooth Device Picker added in newer Linux releases, pre-built Windows `v2.1.0` installers are unstable and will fail to connect to your earbuds. Windows development is paused until testing support improves; for now, please **build from source** below with your own MAC address.
 
 ## Building from Source
 
-If you wish to build the Windows application from source or contribute to the project:
+If you wish to manually patch your earbuds' MAC address, build the Windows application from source, or help resume Windows testing:
 
 ### Prerequisites & Setup
-1. Ensure you have Node.js installed.
+1. Ensure you have Node.js installed and pair/connect your Moto Buds in Windows Bluetooth settings.
 2. Clone this repository and checkout the `dev-windows` branch:
    ```bash
    git clone https://github.com/ThisWasAryan/MotoBudsDesktopUtility.git
    cd MotoBudsDesktopUtility
    git checkout dev-windows
    ```
-3. Install the necessary Node modules:
+3. **Replace the hardcoded MAC address:** Open `backend/moto_control.py`, locate `CLASSIC_MAC` (line 10), and replace `"54:84:50:92:78:AE"` with your own Moto Buds' Classic Bluetooth MAC address (found in Windows Device Manager / Bluetooth device properties).
+4. Install the necessary Node modules:
    ```bash
    npm install
    ```
