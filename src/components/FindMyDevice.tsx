@@ -1,17 +1,21 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Volume2, VolumeX, BellRing, AlertTriangle } from 'lucide-react';
+import { Volume2, VolumeX, BellRing, AlertTriangle, ChevronLeft } from 'lucide-react';
 import leftBud from '../assets/left_bud.png';
 import rightBud from '../assets/right_bud.png';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 
 export const FindMyDevice = () => {
   const {
     fmdLeft, fmdRight, setFmd, battery,
     physicallyInEarL, physicallyInEarR,
+    goBack,
   } = useDeviceStore();
 
-  const [showWarning, setShowWarning] = useState<'left' | 'right' | null>(null);
+  const [showWarning, setShowWarning] = useState<'left' | 'right' | 'both' | null>(null);
 
   const handleRingLeft = () => {
     if (fmdLeft) {
@@ -33,11 +37,22 @@ export const FindMyDevice = () => {
     }
   };
 
+  const handleRingBoth = () => {
+    if (battery.inCaseL && battery.inCaseR) return;
+    if ((!battery.inCaseL && physicallyInEarL) || (!battery.inCaseR && physicallyInEarR)) {
+      setShowWarning('both');
+    } else {
+      setFmd(!battery.inCaseL, !battery.inCaseR);
+    }
+  };
+
   const confirmRing = () => {
     if (showWarning === 'left') {
       setFmd(true, fmdRight);
     } else if (showWarning === 'right') {
       setFmd(fmdLeft, true);
+    } else if (showWarning === 'both') {
+      setFmd(!battery.inCaseL, !battery.inCaseR);
     }
     setShowWarning(null);
   };
@@ -46,23 +61,19 @@ export const FindMyDevice = () => {
     setFmd(false, false);
   };
 
+  const bothRinging = (!battery.inCaseL ? fmdLeft : true) && (!battery.inCaseR ? fmdRight : true) && (fmdLeft || fmdRight);
+
   return (
-    <motion.div
-      className="right-content"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <PageTransition className="right-content">
       <div className="page-header">
+        <button type="button" className="subview-back-btn" onClick={goBack}>
+          <ChevronLeft size={14} />
+          <span>Back</span>
+        </button>
         <h1 className="page-title">Find My Device</h1>
       </div>
 
       <div className="fmd-content">
-        <div className="fmd-warning-banner">
-          <span className="fmd-warning-title">Remove from ears before ringing</span>
-        </div>
-
         <div className="fmd-grid">
           <div className="fmd-bud-card">
             {fmdLeft && (
@@ -117,50 +128,69 @@ export const FindMyDevice = () => {
           </div>
         </div>
 
+        {!bothRinging && (
+          <button
+            type="button"
+            className="fmd-ring-both-btn"
+            onClick={handleRingBoth}
+            disabled={battery.inCaseL && battery.inCaseR}
+          >
+            <BellRing size={16} />
+            <span>Ring Both</span>
+          </button>
+        )}
+
         {(fmdLeft || fmdRight) && (
           <button type="button" className="fmd-stop-all-btn" onClick={handleStopAll}>
-            <BellRing size={16} />
+            <VolumeX size={16} />
             <span>Stop All Ringing</span>
           </button>
         )}
       </div>
 
-      <AnimatePresence>
-        {showWarning && (
-          <motion.div
-            className="dialog-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
+      <SubviewStatusBar />
+
+      {createPortal(
+        <AnimatePresence>
+          {showWarning && (
             <motion.div
-              className="dialog-card"
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              className="dialog-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
             >
-              <div className="dialog-header">
-                <div className="dialog-icon danger">
-                  <AlertTriangle size={18} />
+              <motion.div
+                className="dialog-card"
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="dialog-header">
+                  <div className="dialog-icon danger">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <span className="dialog-title">Earbud In-Ear Warning</span>
                 </div>
-                <span className="dialog-title">Earbud In-Ear Warning</span>
-              </div>
-              <p className="dialog-body">
-                The {showWarning} earbud is detected inside your ear. Ringing it now may be uncomfortably loud. Ring anyway?
-              </p>
-              <div className="dialog-actions">
-                <button type="button" className="dialog-btn dialog-btn-secondary" onClick={() => setShowWarning(null)}>
-                  Cancel
-                </button>
-                <button type="button" className="dialog-btn dialog-btn-danger" onClick={confirmRing}>
-                  Ring Anyway
-                </button>
-              </div>
+                <p className="dialog-body">
+                  {showWarning === 'both'
+                    ? 'At least one earbud is detected inside your ear. Ringing now may be uncomfortably loud. Ring anyway?'
+                    : `The ${showWarning} earbud is detected inside your ear. Ringing it now may be uncomfortably loud. Ring anyway?`}
+                </p>
+                <div className="dialog-actions">
+                  <button type="button" className="dialog-btn dialog-btn-secondary" onClick={() => setShowWarning(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="dialog-btn dialog-btn-danger" onClick={confirmRing}>
+                    Ring Anyway
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </PageTransition>
   );
 };

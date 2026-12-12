@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDeviceStore } from './store/useDeviceStore';
-import { Loader2, Check, RefreshCw, Bluetooth } from 'lucide-react';
+import { Loader2, Check, RefreshCw, Bluetooth, X, Trash2 } from 'lucide-react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 
 import { MainDashboard } from './components/MainDashboard';
@@ -10,6 +10,7 @@ import { FitTest } from './components/FitTest';
 import { Equalizer } from './components/Equalizer';
 import { FindMyDevice } from './components/FindMyDevice';
 import { Gestures } from './components/Gestures';
+import { OverviewPanel } from './components/OverviewPanel';
 
 import budsWithCase from './assets/buds_with_case.png';
 
@@ -53,10 +54,16 @@ function App() {
     updateStateFromPdu,
     disconnect,
     currentView,
+    navDirection,
     registeredDevice,
     setRegisteredDevice,
     isRegisteringDevice,
     setIsRegisteringDevice,
+    developerMode,
+    devLogs,
+    addDevLog,
+    clearDevLogs,
+    setDeveloperMode,
   } = useDeviceStore();
 
   const [isInitializing, setIsInitializing] = useState(false);
@@ -245,8 +252,12 @@ function App() {
       try {
         if (payload.type === 'log' && typeof payload.message === 'string') {
           setLogs((prev) => [...prev.slice(-4), payload.message as string]);
+          addDevLog(payload.message);
         } else if (payload.type === 'event' || payload.type === 'battery' || payload.type === 'info') {
-          if (typeof payload.data === 'string') parseAndInjectPDU(payload.data);
+          if (typeof payload.data === 'string') {
+            parseAndInjectPDU(payload.data);
+            addDevLog(`[${payload.type}] ${payload.data.slice(0, 48)}${payload.data.length > 48 ? '…' : ''}`);
+          }
         } else if (payload.type === 'sync' && payload.data && typeof payload.data === 'object') {
           const data = payload.data as Record<string, string | undefined>;
           if (data.anc_raw) parseAndInjectPDU(data.anc_raw);
@@ -254,7 +265,10 @@ function App() {
           if (data.game_raw) parseAndInjectPDU(data.game_raw);
           if (data.inear_raw) parseAndInjectPDU(data.inear_raw);
           if (data.gestures_raw) parseAndInjectPDU(data.gestures_raw);
+          if (data.eq_raw) parseAndInjectPDU(data.eq_raw);
+          addDevLog('[sync] Synchronized device state');
         } else if (payload.type === 'status') {
+          addDevLog(`[status] ${String(payload.status ?? '')}`);
           if (payload.status === 'connected' && useDeviceStore.getState().reconnectStatus !== 'idle') {
             useDeviceStore.getState().setReconnectStatus('success');
             setTimeout(() => useDeviceStore.getState().setReconnectStatus('idle'), 2000);
@@ -263,6 +277,7 @@ function App() {
         } else if (payload.type === 'error') {
           const msg = typeof payload.message === 'string' ? payload.message : 'Unknown error';
           console.error('Daemon error:', msg);
+          addDevLog(`[error] ${msg}`);
           if (msg.includes('Connection dropped')) {
             useDeviceStore.getState().setReconnectStatus('dropping');
             setTimeout(() => {
@@ -325,7 +340,7 @@ function App() {
         window.api.removeTrayActionListener(handleTrayAction);
       }
     };
-  }, [connectDevice, disconnect, parseAndInjectPDU, setIsRegisteringDevice, setRegisteredDevice]);
+  }, [addDevLog, connectDevice, disconnect, parseAndInjectPDU, setIsRegisteringDevice, setRegisteredDevice]);
 
   const handleConnectBluetooth = async (mac: string) => {
     if (!window.api?.connectBluetoothDevice) return;
@@ -554,45 +569,43 @@ function App() {
     return (
       <MotionConfig reducedMotion="user">
         <div className="connect-screen">
-          <div className="connect-pedestal">
-            <img src={budsWithCase} alt="Moto Buds" className="connect-hero-image" />
-            <h1 className="connect-title">Moto Buds</h1>
-            <p className="connect-subtitle">
-              {statusMsg === 'Syncing device state...' && registeredDevice
-                ? `${registeredDevice.name} (${registeredDevice.mac}) ready. Click Connect to start.`
-                : statusMsg}
-            </p>
+          <img src={budsWithCase} alt="Moto Buds" className="connect-hero-image" />
+          <h1 className="connect-title">Moto Buds</h1>
+          <p className="connect-subtitle">
+            {statusMsg === 'Syncing device state...' && registeredDevice
+              ? `${registeredDevice.name} (${registeredDevice.mac}) ready. Click Connect to start.`
+              : statusMsg}
+          </p>
 
-            <button
-              className={`connect-btn ${connectionSuccess ? 'success' : ''}`}
-              onClick={() => void connectDevice()}
-              disabled={isInitializing || connectionSuccess}
-            >
-              {isInitializing && !connectionSuccess ? <Loader2 size={16} className="spinner" /> : null}
-              {connectionSuccess ? <Check size={16} /> : null}
-              <span>{connectionSuccess ? 'Connected' : isInitializing ? 'Connecting' : 'Connect'}</span>
-            </button>
+          <button
+            className={`connect-btn ${connectionSuccess ? 'success' : ''}`}
+            onClick={() => void connectDevice()}
+            disabled={isInitializing || connectionSuccess}
+          >
+            {isInitializing && !connectionSuccess ? <Loader2 size={16} className="spinner" /> : null}
+            {connectionSuccess ? <Check size={16} /> : null}
+            <span>{connectionSuccess ? 'Connected' : isInitializing ? 'Connecting' : 'Connect'}</span>
+          </button>
 
-            <button
-              className="change-device-link"
-              onClick={() => {
-                setIsInitializing(false);
-                setConnectionSuccess(false);
-                setIsRegisteringDevice(true);
-              }}
-              disabled={isInitializing}
-            >
-              Re-register / Change Device
-            </button>
+          <button
+            className="change-device-link"
+            onClick={() => {
+              setIsInitializing(false);
+              setConnectionSuccess(false);
+              setIsRegisteringDevice(true);
+            }}
+            disabled={isInitializing}
+          >
+            Re-register / Change Device
+          </button>
 
-            {logs.length > 0 && (
-              <div className="terminal-logs">
-                {logs.map((log, i) => (
-                  <div key={i}>{log}</div>
-                ))}
-              </div>
-            )}
-          </div>
+          {logs.length > 0 && (
+            <div className="terminal-logs">
+              {logs.map((log, i) => (
+                <div key={i}>{log}</div>
+              ))}
+            </div>
+          )}
         </div>
       </MotionConfig>
     );
@@ -601,28 +614,55 @@ function App() {
   /* ─── Connected: Two-Column Layout ─── */
   const rightPanelContent = () => {
     switch (currentView) {
+      case 'sound': return <SoundMenu key="sound" />;
       case 'equalizer': return <Equalizer key="equalizer" />;
       case 'fit-test': return <FitTest key="fit-test" />;
       case 'ring-earbuds': return <FindMyDevice key="ring-earbuds" />;
       case 'gestures': return <Gestures key="gestures" />;
       case 'more': return <MoreMenu key="more" />;
-      case 'sound':
+      case 'main':
       default:
-        return <SoundMenu key="sound" />;
+        return <OverviewPanel key="welcome" />;
     }
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app-layout">
-        <div className="left-panel">
-          <MainDashboard />
-        </div>
-        <div className="right-panel">
-          <AnimatePresence mode="wait">
+      <div className="app-shell">
+        <MainDashboard />
+        <main className="main-canvas">
+          <AnimatePresence custom={navDirection} initial={false}>
             {rightPanelContent()}
           </AnimatePresence>
-        </div>
+        </main>
+
+        {developerMode && (
+          <div className="dev-logs-overlay" data-testid="dev-logs-overlay" aria-label="Developer log trace">
+            <div className="dev-logs-header">
+              <span className="dev-logs-title">Log Trace</span>
+              <div className="dev-logs-actions">
+                <button type="button" className="dev-logs-btn" onClick={clearDevLogs} title="Clear logs" aria-label="Clear logs">
+                  <Trash2 size={12} />
+                </button>
+                <button type="button" className="dev-logs-btn" onClick={() => setDeveloperMode(false)} title="Close log trace" aria-label="Close log trace">
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+            <div className="dev-logs-list">
+              {devLogs.length === 0 ? (
+                <div className="dev-log-line muted">Waiting for daemon log messages...</div>
+              ) : (
+                devLogs.slice(-8).map((entry) => (
+                  <div key={entry.id} className="dev-log-line">
+                    <span className="dev-log-time">{entry.time}</span>
+                    <span className="dev-log-msg">{entry.text}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </MotionConfig>
   );

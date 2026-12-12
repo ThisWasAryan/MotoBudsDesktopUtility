@@ -322,12 +322,14 @@ def main():
                         res_game = controller._send_and_receive(0x030E, b"")
                         res_inear = controller._send_and_receive(0x0402, b"")
                         res_gestures = controller._send_and_receive(0x0100, b"")
+                        res_eq = controller._send_and_receive(0x0305, b"")
                         sync_data = {}
                         if res_anc: sync_data["anc_raw"] = res_anc.hex()
                         if res_hires: sync_data["hires_raw"] = res_hires.hex()
                         if res_game: sync_data["game_raw"] = res_game.hex()
                         if res_inear: sync_data["inear_raw"] = res_inear.hex()
                         if res_gestures: sync_data["gestures_raw"] = res_gestures.hex()
+                        if res_eq: sync_data["eq_raw"] = res_eq.hex()
                         print(json.dumps({"type": "sync", "data": sync_data}), flush=True)
                     elif op == "battery":
                         res = controller.read_battery()
@@ -414,17 +416,19 @@ def main():
             results["data"]["fmd_response"] = res
 
         if args.sync:
-            # Opcode 512, 780, 782, 1026
+            # Opcode 512, 780, 782, 1026, 256, 773
             res_anc = controller._send_and_receive(0x0200, b"")
             res_hires = controller._send_and_receive(0x030C, b"")
             res_game = controller._send_and_receive(0x030E, b"")
             res_inear = controller._send_and_receive(0x0402, b"")
             res_gestures = controller._send_and_receive(0x0100, b"")
+            res_eq = controller._send_and_receive(0x0305, b"")
             if res_anc: results["data"]["anc_raw"] = res_anc.hex()
             if res_hires: results["data"]["hires_raw"] = res_hires.hex()
             if res_game: results["data"]["game_raw"] = res_game.hex()
             if res_inear: results["data"]["inear_raw"] = res_inear.hex()
             if res_gestures: results["data"]["gestures_raw"] = res_gestures.hex()
+            if res_eq: results["data"]["eq_raw"] = res_eq.hex()
 
         if args.keepalive:
             controller.log(f"[*] Keeping connection alive for {args.keepalive} seconds...")

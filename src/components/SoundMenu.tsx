@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Gamepad2, Volume2, Activity, Radio, AlertTriangle, Sliders, ChevronRight } from 'lucide-react';
+import { Gamepad2, Volume2, Activity, Radio, AlertTriangle, Sliders, ChevronRight, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 
 export const SoundMenu = () => {
-  const { name, gameMode, setGameMode, volBoost, setVolBoost, hiRes, setHiRes, setCurrentView } = useDeviceStore();
+  const { name, gameMode, setGameMode, volBoost, setVolBoost, hiRes, setHiRes, setCurrentView, goBack } = useDeviceStore();
   const [conflictDialog, setConflictDialog] = useState<'game' | 'hires' | null>(null);
 
   const handleToggleHiRes = () => {
@@ -35,15 +38,12 @@ export const SoundMenu = () => {
   };
 
   return (
-    <>
-      <motion.div
-        className="right-content"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      >
+    <PageTransition className="right-content">
         <div className="page-header">
+          <button type="button" className="subview-back-btn" onClick={goBack}>
+            <ChevronLeft size={14} />
+            <span>Back</span>
+          </button>
           <h1 className="page-title">Sound</h1>
         </div>
 
@@ -144,45 +144,49 @@ export const SoundMenu = () => {
             <ChevronRight size={17} color="var(--text-3)" />
           </div>
         </div>
-      </motion.div>
 
-      <AnimatePresence>
-        {conflictDialog && (
-          <motion.div
-            className="dialog-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
+        <SubviewStatusBar />
+
+      {createPortal(
+        <AnimatePresence>
+          {conflictDialog && (
             <motion.div
-              className="dialog-card"
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              className="dialog-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
             >
-              <div className="dialog-header">
-                <div className="dialog-icon">
-                  <AlertTriangle size={18} />
+              <motion.div
+                className="dialog-card"
+                initial={{ scale: 0.96, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.96, opacity: 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                <div className="dialog-header">
+                  <div className="dialog-icon">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <span className="dialog-title">Switch Audio Mode?</span>
                 </div>
-                <span className="dialog-title">Switch Audio Mode?</span>
-              </div>
-              <p className="dialog-body">
-                Enabling {conflictDialog === 'hires' ? 'Hi-Res Audio' : 'Game Mode'} will turn off{' '}
-                {conflictDialog === 'hires' ? 'Game Mode' : 'Hi-Res Audio'}.
-              </p>
-              <div className="dialog-actions">
-                <button type="button" className="dialog-btn dialog-btn-secondary" onClick={() => setConflictDialog(null)}>
-                  Cancel
-                </button>
-                <button type="button" className="dialog-btn dialog-btn-primary" onClick={confirmConflict}>
-                  Switch
-                </button>
-              </div>
+                <p className="dialog-body">
+                  Enabling {conflictDialog === 'hires' ? 'Hi-Res Audio' : 'Game Mode'} will turn off{' '}
+                  {conflictDialog === 'hires' ? 'Game Mode' : 'Hi-Res Audio'}.
+                </p>
+                <div className="dialog-actions">
+                  <button type="button" className="dialog-btn dialog-btn-secondary" onClick={() => setConflictDialog(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="dialog-btn dialog-btn-primary" onClick={confirmConflict}>
+                    Switch
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </PageTransition>
   );
 };
