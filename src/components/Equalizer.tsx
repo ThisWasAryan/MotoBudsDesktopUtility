@@ -1,24 +1,16 @@
 import { useState, useRef, useCallback } from 'react';
-import { useDeviceStore } from '../store/useDeviceStore';
-import { motion } from 'framer-motion';
+import { useDeviceStore, EQ_PRESETS } from '../store/useDeviceStore';
+import { ChevronLeft } from 'lucide-react';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 
 const FREQS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 const TRACK_HEIGHT = 200;
 const MIN_GAIN = -3;
 const MAX_GAIN = 3;
 
-const PRESETS: Record<string, number[]> = {
-  'Flat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  'Bass Boost': [3.0, 2.5, 1.5, 0.5, 0, 0, 0, 0, 0, 0],
-  'Brilliant Treble': [0, 0, 0, 0, 0, 0, 0.5, 1.5, 2.5, 3.0],
-  'Classical': [1.5, 1.0, 0.5, 0, -0.5, 0, 0.5, 1.0, 1.5, 2.0],
-  'Electronic': [2.5, 2.0, 1.0, 0, -1.0, 0, 1.0, 2.0, 2.5, 3.0],
-  'Acoustic': [1.0, 1.5, 0.5, 0, 0, 0.5, 1.0, 1.5, 1.0, 0.5],
-  'Vocal': [-1.0, -0.5, 0, 1.0, 2.0, 2.5, 2.0, 1.0, 0, -1.0],
-};
-
 export const Equalizer = () => {
-  const { eqBands, setEqBands, eqPreset, setEqPreset } = useDeviceStore();
+  const { eqBands, setEqBands, eqPreset, setEqPreset, goBack } = useDeviceStore();
   const [draftBands, setDraftBands] = useState<number[] | null>(null);
   const localBands = draftBands ?? eqBands;
 
@@ -30,7 +22,7 @@ export const Equalizer = () => {
   const handlePresetClick = (presetName: string) => {
     setEqPreset(presetName);
     if (presetName !== 'Custom EQ') {
-      const newBands = PRESETS[presetName];
+      const newBands = EQ_PRESETS[presetName];
       setDraftBands(null);
       setEqBands(newBands);
     }
@@ -75,22 +67,22 @@ export const Equalizer = () => {
   const currentTrebleMacro = localBands[9] || 0;
 
   return (
-    <motion.div
-      className="right-content"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <PageTransition className="right-content">
       <div className="eq-container">
         <div className="eq-header">
-          <h1 className="page-title">Equalizer</h1>
+          <div>
+            <button type="button" className="subview-back-btn" onClick={goBack}>
+              <ChevronLeft size={14} />
+              <span>Back</span>
+            </button>
+            <h1 className="page-title">Equalizer</h1>
+          </div>
           <button type="button" className="eq-reset-btn" onClick={resetBands}>Reset</button>
         </div>
 
         {/* Presets List */}
         <div className="eq-presets-scroll">
-          {['Custom EQ', ...Object.keys(PRESETS)].map(preset => (
+          {['Custom EQ', ...Object.keys(EQ_PRESETS)].map(preset => (
             <button
               key={preset}
               type="button"
@@ -160,7 +152,9 @@ export const Equalizer = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+
+      <SubviewStatusBar />
+    </PageTransition>
   );
 };
 

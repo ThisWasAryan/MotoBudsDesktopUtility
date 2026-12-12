@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
 import { useDeviceStore } from '../store/useDeviceStore';
-import { MousePointerClick, Repeat, Timer, Ear } from 'lucide-react';
+import { MousePointerClick, Repeat, Timer, Ear, ChevronLeft } from 'lucide-react';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 
 const gestureOptions = [
   { value: 0, label: 'None' },
@@ -12,7 +13,7 @@ const gestureOptions = [
 ];
 
 export const Gestures = () => {
-  const { gestures, setGestureConfig } = useDeviceStore();
+  const { gestures, setGestureConfig, goBack } = useDeviceStore();
 
   const handleGestureChange = (earbud: number, gestureType: number, func: number) => {
     setGestureConfig(earbud, gestureType, func);
@@ -61,14 +62,12 @@ export const Gestures = () => {
   };
 
   return (
-    <motion.div
-      className="right-content"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <PageTransition className="right-content">
       <div className="page-header">
+        <button type="button" className="subview-back-btn" onClick={goBack}>
+          <ChevronLeft size={14} />
+          <span>Back</span>
+        </button>
         <h1 className="page-title">Gestures</h1>
       </div>
 
@@ -97,6 +96,8 @@ export const Gestures = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+
+      <SubviewStatusBar />
+    </PageTransition>
   );
 };

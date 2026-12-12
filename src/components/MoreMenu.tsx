@@ -1,17 +1,19 @@
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Ear, Headphones, BellRing, ChevronRight, Bluetooth, Zap, AppWindow } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Ear, Headphones, ChevronRight, ChevronLeft, Bluetooth, Zap, AppWindow, Terminal } from 'lucide-react';
+import { PageTransition } from './PageTransition';
 
 export const MoreMenu = () => {
   const {
     modelId,
     inEarFeatureEnabled,
     setInEarFeature,
-    setCurrentView,
+    goBack,
     minimizeToTray,
     setMinimizeToTray,
     autoConnect,
     setAutoConnect,
+    developerMode,
+    setDeveloperMode,
     registeredDevice,
     requestReregister,
   } = useDeviceStore();
@@ -24,14 +26,12 @@ export const MoreMenu = () => {
   };
 
   return (
-    <motion.div
-      className="right-content"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <PageTransition className="right-content">
       <div className="page-header">
+        <button type="button" className="subview-back-btn" onClick={goBack}>
+          <ChevronLeft size={14} />
+          <span>Back</span>
+        </button>
         <h1 className="page-title">More</h1>
       </div>
 
@@ -106,33 +106,45 @@ export const MoreMenu = () => {
               <div className="toggle-thumb" />
             </button>
           </div>
+
+          {modelId === 'XT2441-1' && (
+            <div className="setting-row">
+              <div className="setting-info">
+                <div className="setting-icon">
+                  <Headphones size={17} />
+                </div>
+                <div className="setting-text">
+                  <span className="setting-title">Spatial Audio</span>
+                  <span className="setting-desc">Moto Buds+</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="settings-group">
-          <div className="setting-row interactive" onClick={() => setCurrentView('fit-test')}>
+          <div className="setting-row interactive" onClick={() => setDeveloperMode(!developerMode)}>
             <div className="setting-info">
-              <div className="setting-icon">
-                <Headphones size={17} />
+              <div className={`setting-icon ${developerMode ? 'accent' : ''}`}>
+                <Terminal size={17} />
               </div>
               <div className="setting-text">
-                <span className="setting-title">Fit Test</span>
-                <span className="setting-desc">Ear tip seal check</span>
+                <span className="setting-title">Developer Mode</span>
+                <span className="setting-desc">Show live daemon log trace</span>
               </div>
             </div>
-            <ChevronRight size={17} color="var(--text-3)" />
-          </div>
-
-          <div className="setting-row interactive" onClick={() => setCurrentView('ring-earbuds')}>
-            <div className="setting-info">
-              <div className="setting-icon">
-                <BellRing size={17} />
-              </div>
-              <div className="setting-text">
-                <span className="setting-title">Find My Device</span>
-                <span className="setting-desc">Ring earbuds</span>
-              </div>
-            </div>
-            <ChevronRight size={17} color="var(--text-3)" />
+            <button
+              type="button"
+              aria-label="Toggle Developer Mode"
+              data-testid="developer-mode-toggle"
+              className={`toggle ${developerMode ? 'on' : 'off'}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDeveloperMode(!developerMode);
+              }}
+            >
+              <div className="toggle-thumb" />
+            </button>
           </div>
 
           <div
@@ -155,20 +167,6 @@ export const MoreMenu = () => {
             </div>
             <ChevronRight size={17} color="var(--text-3)" />
           </div>
-
-          {modelId === 'XT2441-1' && (
-            <div className="setting-row">
-              <div className="setting-info">
-                <div className="setting-icon">
-                  <Headphones size={17} />
-                </div>
-                <div className="setting-text">
-                  <span className="setting-title">Spatial Audio</span>
-                  <span className="setting-desc">Moto Buds+</span>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -177,6 +175,6 @@ export const MoreMenu = () => {
           ThisWasAryan / MotoBudsDesktopUtility
         </a>
       </div>
-    </motion.div>
+    </PageTransition>
   );
 };

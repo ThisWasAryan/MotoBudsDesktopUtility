@@ -1,12 +1,14 @@
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Play, Loader2, AlertCircle } from 'lucide-react';
+import { Play, Loader2, AlertCircle, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import leftBud from '../assets/left_bud.png';
 import rightBud from '../assets/right_bud.png';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 import './FitTest.css';
 
 export const FitTest = () => {
-  const { physicallyInEarL, physicallyInEarR, fitTestRunning, fitTestResultL, fitTestResultR } = useDeviceStore();
+  const { physicallyInEarL, physicallyInEarR, fitTestRunning, fitTestResultL, fitTestResultR, goBack } = useDeviceStore();
 
   const startTest = async () => {
     if (!physicallyInEarL || !physicallyInEarR) return;
@@ -36,14 +38,12 @@ export const FitTest = () => {
   };
 
   return (
-    <motion.div
-      className="right-content ft-container"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <PageTransition className="right-content ft-container">
       <div className="page-header">
+        <button type="button" className="subview-back-btn" onClick={goBack}>
+          <ChevronLeft size={14} />
+          <span>Back</span>
+        </button>
         <h1 className="page-title">Fit Test</h1>
       </div>
 
@@ -164,6 +164,8 @@ export const FitTest = () => {
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+
+      <SubviewStatusBar />
+    </PageTransition>
   );
 };
