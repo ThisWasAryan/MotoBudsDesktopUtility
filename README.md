@@ -9,7 +9,6 @@ An open-source, full-featured desktop utility for configuring and controlling Mo
 ## THE NEW INTERFACE
 
 <p align="center">
-  <a href="https://github.com/user-attachments/assets/9bb69671-8f93-4ddc-b890-df94a379e16b">
     <img src="https://github.com/user-attachments/assets/9bb69671-8f93-4ddc-b890-df94a379e16b" width="1000" alt="Moto Buds Desktop Utility — The New Interactive Overview Hub">
   </a>
 </p>
@@ -21,7 +20,6 @@ The connected landing hub replaces the split sidebar and top bar with one unifie
 <table>
 <tr>
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/6b1761aa-e2b7-4081-9717-77d6cc8840d3">
 <img src="https://github.com/user-attachments/assets/6b1761aa-e2b7-4081-9717-77d6cc8840d3" width="500" alt="Bluetooth Device Picker">
 </a>
 <br>
@@ -30,7 +28,6 @@ Register paired earbuds on first launch, connect Bluetooth inline, refresh scans
 </td>
 
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/79af22fc-5047-41f3-aff9-e5376273dbef">
 <img src="https://github.com/user-attachments/assets/79af22fc-5047-41f3-aff9-e5376273dbef" width="500" alt="Connect Screen">
 </a>
 <br>
@@ -41,7 +38,6 @@ Borderless hardware stage showing registered device status, live connection logs
 
 <tr>
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/4fd9bc7c-ae96-4cf2-8141-0f91dfcec2b2">
 <img src="https://github.com/user-attachments/assets/4fd9bc7c-ae96-4cf2-8141-0f91dfcec2b2" width="500" alt="Sound Settings">
 </a>
 <br>
@@ -50,7 +46,6 @@ Hi-Res LDAC, Game Mode, Volume Boost, and bottom battery + click-to-cycle Noise 
 </td>
 
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/37e7c8bc-c376-4502-bce5-a722296a08ce">
 <img src="https://github.com/user-attachments/assets/37e7c8bc-c376-4502-bce5-a722296a08ce" width="500" alt="10-Band Equalizer">
 </a>
 <br>
@@ -61,7 +56,6 @@ Fine-tune 10 bands (32 Hz–16 kHz) with hardware faders, Bass/Treble macros, pr
 
 <tr>
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/4852b44d-fe70-4beb-912b-1a48f90d2523">
 <img src="https://github.com/user-attachments/assets/4852b44d-fe70-4beb-912b-1a48f90d2523" width="500" alt="Touch Gestures">
 </a>
 <br>
@@ -70,7 +64,6 @@ Customize Double Tap, Triple Tap, and Press &amp; Hold actions independently for
 </td>
 
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/d291c544-5a87-4cd3-b6c5-adddf79a91ce">
 <img src="https://github.com/user-attachments/assets/d291c544-5a87-4cd3-b6c5-adddf79a91ce" width="500" alt="Ear Tip Fit Test">
 </a>
 <br>
@@ -81,7 +74,6 @@ Run an acoustic seal check with independent Left and Right earbud diagnostics.
 
 <tr>
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/3dfb9f60-abf6-4bf1-bb7b-beb52edcdcdf">
 <img src="https://github.com/user-attachments/assets/3dfb9f60-abf6-4bf1-bb7b-beb52edcdcdf" width="500" alt="Find My Device">
 </a>
 <br>
@@ -90,7 +82,6 @@ Ring Left, Right, or Both earbuds with in-ear hearing safety confirmation prompt
 </td>
 
 <td align="center" width="50%">
-<a href="https://github.com/user-attachments/assets/0656cdd1-0c9d-4d00-99ea-11b3d176e4e9">
 <img src="https://github.com/user-attachments/assets/0656cdd1-0c9d-4d00-99ea-11b3d176e4e9" width="500" alt="Preferences and Developer Mode Log Trace">
 </a>
 <br>
@@ -209,4 +200,4 @@ MOTO_BUDS_MAC=AA:BB:CC:DD:EE:FF npm run dev
 
 ---
 
-Maintained by [Aryan Raj](https://thiswasaryan.in) (`hi@thiswasaryan.in`) · Licensed under [GPL-3.0](LICENSE).
+Maintained by [Aryan Raj](https://thiswasaryan.in) (`hi@thiswasaryan.in`)
