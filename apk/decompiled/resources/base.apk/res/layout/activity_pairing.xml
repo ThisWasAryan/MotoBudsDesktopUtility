@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/pairing_coordinator_layout"
+    android:tag="layout/activity_pairing_0"
+    android:background="@color/dynamic_surface"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingStart="0dp"
+    android:paddingEnd="0dp">
+    <include
+        android:id="@+id/collapsing_toolbar"
+        android:background="@color/dynamic_surface"
+        android:visibility="visible"
+        layout="@layout/layout_home_toolbar"/>
+    <androidx.fragment.app.FragmentContainerView
+        android:name="androidx.navigation.fragment.NavHostFragment"
+        android:id="@+id/nav_host_fragment"
+        android:background="@color/dynamic_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:defaultNavHost="true"
+        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
+        app:navGraph="@navigation/pairing_nav_graph"/>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

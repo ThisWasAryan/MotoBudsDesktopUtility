@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:id="@+id/widget_cli_disconnect"
+    android:tag="layout/widget_cli_disconnect_0"
+    android:visibility="gone"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <TextView
+        android:textSize="32sp"
+        android:textColor="#ffffff"
+        android:gravity="top|center_horizontal"
+        android:id="@+id/text_bud_name_disconnect"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/app_name"
+        android:lineSpacingExtra="-3sp"
+        android:fontFamily="@font/rookery_new_medium"/>
+    <TextView
+        android:textSize="14sp"
+        android:textColor="#ffffff"
+        android:gravity="top|center_horizontal"
+        android:id="@+id/text_connection_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/bud_widget_default_name"
+        android:layout_below="@+id/text_bud_name_disconnect"
+        android:alpha="0.8"
+        android:fontFamily="@font/rookery_new_regular"/>
+</RelativeLayout>

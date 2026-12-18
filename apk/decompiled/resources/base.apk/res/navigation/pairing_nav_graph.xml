@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/pairing_nav_graph"
+    app:startDestination="@+id/fragment_add_new_device">
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.AddNewDeviceFragment"
+        android:id="@+id/fragment_add_new_device">
+        <action
+            android:id="@+id/action_fragment_supported_buds"
+            app:destination="@+id/fragment_supported_buds"/>
+    </fragment>
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.SupportedBudsFragment"
+        android:id="@+id/fragment_supported_buds">
+        <action
+            android:id="@+id/actions_launch_pair_device"
+            app:destination="@+id/fragment_pair_device"/>
+    </fragment>
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.PairDevicePageFragment"
+        android:id="@+id/fragment_pair_device">
+        <argument
+            android:name="extra_model"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true"/>
+        <argument
+            android:name="extra_color"
+            android:defaultValue="0"
+            app:argType="string"
+            app:nullable="true"/>
+        <argument
+            android:name="page_number"
+            android:defaultValue="0"
+            app:argType="integer"/>
+        <action
+            android:id="@+id/action_launch_add_new_device"
+            app:destination="@+id/fragment_add_new_device"
+            app:popUpTo="@+id/fragment_pair_device"
+            app:popUpToInclusive="true"/>
+    </fragment>
+</navigation>

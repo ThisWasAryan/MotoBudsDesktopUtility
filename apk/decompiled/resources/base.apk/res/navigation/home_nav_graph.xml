@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/home_nav_graph"
+    app:startDestination="@+id/fragment_devices_list">
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.DashboardFragment"
+        android:id="@+id/fragment_dashboard">
+        <action
+            android:id="@+id/action_launch_device_list"
+            app:destination="@+id/fragment_devices_list"
+            app:popUpTo="@+id/fragment_dashboard"
+            app:popUpToInclusive="true"/>
+    </fragment>
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.DevicesListFragment"
+        android:id="@+id/fragment_devices_list">
+        <argument
+            android:name="extra_auto_launch_details_activity"
+            app:argType="boolean"/>
+        <action
+            android:id="@+id/action_launch_dashboard_fragment"
+            app:destination="@+id/fragment_dashboard"
+            app:popUpTo="@+id/fragment_devices_list"
+            app:popUpToInclusive="true"/>
+    </fragment>
+</navigation>

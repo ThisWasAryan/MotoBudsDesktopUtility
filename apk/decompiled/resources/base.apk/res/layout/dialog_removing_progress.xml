@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="layout/dialog_removing_progress_0"
+    android:padding="@dimen/margin_16dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/profile_change_animation"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:layout_marginStart="@dimen/margin_8dp"
+        app:indicatorColor="@color/dynamic_on_surface"/>
+    <TextView
+        android:textSize="@dimen/text_size_16sp"
+        android:textStyle="bold"
+        android:textColor="@color/dynamic_on_surface"
+        android:layout_gravity="center"
+        android:id="@+id/dialog_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/progress_removing_title"
+        android:layout_marginStart="@dimen/margin_12dp"/>
+</LinearLayout>

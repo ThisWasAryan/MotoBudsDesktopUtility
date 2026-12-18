@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="abc_alert_dialog_button_bar_height">54dp</dimen>
+    <dimen name="cta_dialog_app_icon_size">120dp</dimen>
+    <dimen name="cta_dialog_guideline_percent">0.4</dimen>
+</resources>

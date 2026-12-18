@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="cta_button_min_height">40dp</dimen>
+    <dimen name="cta_button_padding_bottom">4dp</dimen>
+    <dimen name="cta_button_padding_top">4dp</dimen>
+    <dimen name="resize_factor">20dp</dimen>
+    <dimen name="widget_size_11sp">12sp</dimen>
+    <dimen name="widget_size_8dp">5dp</dimen>
+</resources>

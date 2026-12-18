@@ -1,14 +1,24 @@
 import time
 import datetime
 import binascii
+import argparse
 from moto_control import MotoBudsController
+
+parser = argparse.ArgumentParser(description="Capture Moto Buds protocol events")
+parser.add_argument("--mac", required=True, help="Bluetooth MAC address of the paired earbuds")
+parser.add_argument(
+    "--service-uuid",
+    default="fc9d9fe0-4899-11ee-be56-0242ac120002",
+    help="Moto Buds RFCOMM service UUID (used for Windows SDP discovery)",
+)
+args = parser.parse_args()
 
 print("=======================================")
 print("Moto Buds Hardware Diagnostics Capture")
 print("=======================================")
 print("Connecting to earbuds...")
 
-controller = MotoBudsController()
+controller = MotoBudsController(mac_address=args.mac, service_uuid=args.service_uuid)
 if not controller.connect():
     print("[-] Failed to connect. Ensure they are paired and not currently in use by the app.")
     exit(1)

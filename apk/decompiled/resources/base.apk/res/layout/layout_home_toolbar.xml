@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.appbar.AppBarLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:bind="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/moto_buds_home_appbar"
+    android:tag="layout/layout_home_toolbar_0"
+    android:background="@color/dynamic_surface"
+    android:fitsSystemWindows="true"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    style="?attr/appBarLayoutStyle">
+    <com.google.android.material.appbar.CollapsingToolbarLayout
+        android:ellipsize="end"
+        android:id="@+id/mb_collapsible_tbl"
+        android:background="@color/dynamic_surface"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/collapsingToolbarLayoutMediumSize"
+        bind:collapsedTitleTextAppearance="@style/CollapsedTitleTextAppearance"
+        bind:collapsedTitleTextColor="?attr/colorOnSurface"
+        bind:contentScrim="@color/dynamic_surface"
+        bind:expandedTitleMarginStart="@dimen/size_32dp"
+        bind:expandedTitleTextAppearance="@style/ExpandedTitleTextAppearance"
+        bind:expandedTitleTextColor="?attr/colorOnSurface"
+        bind:layout_scrollFlags="snap|exitUntilCollapsed|scroll"
+        bind:maxLines="2"
+        bind:title=" "
+        style="?attr/collapsingToolbarLayoutMediumStyle">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/mb_toolbar"
+            android:background="@android:color/transparent"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:elevation="0dp"
+            bind:layout_collapseMode="pin"
+            bind:navigationIconTint="?attr/colorOnSurface"
+            bind:title=" ">
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_gravity="end"
+                android:id="@+id/menu"
+                android:visibility="gone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:src="@drawable/ic_menu"
+                android:layout_marginEnd="@dimen/size_16dp"/>
+        </com.google.android.material.appbar.MaterialToolbar>
+    </com.google.android.material.appbar.CollapsingToolbarLayout>
+</com.google.android.material.appbar.AppBarLayout>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    android:tag="layout/dialog_user_notice_generic_0"
+    android:paddingTop="@dimen/margin_24dp"
+    android:paddingBottom="@dimen/padding_16dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/size_24dp"
+    android:paddingEnd="@dimen/size_24dp"
+    android:layout_marginHorizontal="@dimen/size_15dp">
+    <androidx.appcompat.widget.AppCompatTextView
+        android:textSize="@dimen/text_size_24sp"
+        android:textStyle="bold"
+        android:textColor="?attr/colorOnSurface"
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/in_ear_warning_ring_buds"/>
+    <com.google.android.material.button.MaterialButton
+        android:textStyle="bold"
+        android:textColor="@color/white"
+        android:id="@+id/gotItBtn"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/size_50dp"
+        android:layout_marginTop="@dimen/padding_28dp"
+        android:text="@string/got_it_text"
+        android:backgroundTint="@color/user_rating_button_outline"/>
+</LinearLayout>

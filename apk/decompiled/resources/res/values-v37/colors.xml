@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dynamic_color_surface_container_light">@color/moto_neutral100</color>
+    <color name="moto_neutral10">@color/gray10</color>
+    <color name="moto_neutral100">@color/gray100</color>
+    <color name="moto_neutral12">@color/gray12</color>
+    <color name="moto_neutral6">@color/gray6</color>
+    <color name="moto_neutral94">@color/gray94</color>
+    <color name="moto_neutral96">@color/gray96</color>
+    <color name="moto_neutral98">@color/gray98</color>
+</resources>

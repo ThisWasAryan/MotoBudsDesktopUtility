@@ -3,16 +3,16 @@
 ## Project Overview
 
 **Project Goals:** To completely reverse engineer the proprietary Motorola Moto Buds Android application communication protocol, recovering the full mechanism used to interact with the earbuds.
-**Supported Devices:** Moto Buds, Moto Buds+ and Moto Buds Bass.
+**Model Profiles:** Moto Buds, Moto Buds+, Moto Buds Bass, Moto Buds Loop, Moto Buds 2, Moto Buds 2 Plus, Moto Buds 2 Ultra, and Moto Buds 2 Fusion.
 **Scope:** Device identification, feature gating, Bluetooth LE/RFCOMM transport, packet framing, opcode registry, and feature-specific workflows (ANC, EQ, Gestures, Fit Test, Hi-Res, Game Mode).
-**Current Status:** Protocol framing, opcode registry, custom EQ payloads, and feature workflows have been fully mapped and verified from the decompiled Android source code.
+**Current Status:** The desktop client reads the current Android model/feature catalog. Windows SPP connection and startup handshake have been confirmed on Moto Buds 2 (India); the model-specific feature workflows still require hardware validation.
 
 ## Device Family Analysis
 
-The application supports multiple variants of Moto Buds. There is **no dynamic protocol capability negotiation** between the earbuds and the application. Instead, all features are gated client-side using a bundled `buds_features.json` configuration file.
+The application supports multiple variants of Moto Buds. Features are gated client-side using the bundled `assets/buds_features.json` model catalog. That file also contains discovery UUIDs and gesture metadata. The desktop UI identifies a model from the model ID returned by Opcode 0 and uses the matching feature list.
 
 ### Identification Method
-The connected earbuds supply a `model_id` (e.g., `XT2441-1`) inside Opcode 0 (`0x0000` - get profile version / Firmware Info) at index 0 of the string payload. Alternatively, the app extracts the `model_id` mathematically from the Bluetooth GATT Service UUIDs (e.g., `18290100...` parses to `XT2441-1`). This `model_id` is queried against `buds_features.json` to look up supported feature IDs. 
+The connected earbuds supply a `model_id` (e.g., `XT2643-1`) in the UTF-8 payload for Opcode 0 (`0x0000`, profile version / firmware info). The desktop client matches that ID against `buds_features.json`; where multiple entries share a model ID, it uses the firmware string to match the entry's internal name. The per-model UUIDs in the catalog are discovery identifiers; they are not the SPP control-service UUID.
 
 ### Device Variants
 
@@ -24,12 +24,12 @@ The connected earbuds supply a `model_id` (e.g., `XT2441-1`) inside Opcode 0 (`0
   * **Capabilities:** Physically differentiated variant (UUIDs `182b0104` to `182b0106`), but maps to the identical feature set as standard Moto Buds in `buds_features.json`.
 
 * **Moto Buds+ (XT2441-1 / flute)**
-  * **Capabilities:** Premium model with Bose audio features.
-  * **Features:** Same as Moto Buds, plus Spatial Audio (106).
-  * **Note:** The UI enables Spatial Audio configuration exclusively for this model.
+  * **Capabilities:** Profile includes ANC (104), Spatial Audio (106), Hi-Res (109), Game Mode (110), and additional controls.
+
+The current catalog also includes Moto Buds Loop (`XT2545-1`), Moto Buds 2 Plus (`XT2641-1`), Moto Buds 2 (`XT2643-1`), Moto Buds 2 Ultra (`XT2645-1`), and Moto Buds 2 Fusion (`XT2643-2`). Feature IDs and gesture types come from each entry in `assets/buds_features.json` and UI sections are shown only when their profile advertises support.
 
 ### Protocol Differences
-There are **zero** protocol differences between variants. All models utilize a universal protocol and share the identical opcode registry. Features are gated purely on the client side; if a device lacks a feature flag, the application hides the corresponding UI and never dispatches the command.
+The desktop client uses the shared SPP PDU framing and opcode family implemented in this repository. Feature availability is gated by the model profile, but command behavior has not been hardware-verified across every newer model. Keep unsupported controls hidden and validate each model before describing a feature as working.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ There are **zero** protocol differences between variants. All models utilize a u
 
 ## Bluetooth Layer
 * **Transport:** Both BLE and Classic Bluetooth RFCOMM are supported. On Linux, RFCOMM requires DBus/PyBluez interactions. On Windows, it natively uses `AF_BTH` Winsock sockets via Python, bypassing any need for complex driver layers. 
-* **Routing:** `C4430d` negotiates the active connection. Wait for connection intent, bind service, and manage the I/O streams. The application uses a standard custom profile UUID `192d0100-4899-11ee-be56-0242ac120002` (and similar variants like `18290100...`) to connect and identify models.
+* **SPP service:** The current Moto Buds Android app creates its RFCOMM socket with service UUID `fc9d9fe0-4899-11ee-be56-0242ac120002`. On Windows, the client passes that service class ID with RFCOMM port 0, allowing Winsock to resolve the channel through SDP. The model UUIDs from `buds_features.json` are not used as SPP service UUIDs.
 * **Linux Trust Protocol**: In order for certain features to correctly activate on Linux (specifically **Tap Gestures** and **In-Ear Detection**), the host machine must fully *trust* the earbuds. A simple OS pairing is not enough. The `bluetoothctl trust <MAC>` command must be executed against the device MAC address to grant it extended permissions to emit system-level input events over Bluetooth. Without this, the earbuds will reject or ignore gesture configuration payloads and in-ear detection will stall.
 
 ## Packet Layer
@@ -65,8 +65,8 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
   * They send ONLY the 8-byte core header + payload: `[Opcode(2), Type(1), Result(1), PayloadLength(2), Seq(2), Payload(N)]`.
 
 * **Connection Negotiation:**
-  * Moto Control connects to a specific RFCOMM port associated with the custom UUID `fc9d9fe0-4899-11ee-be56-0242ac120002`. This is usually **Port 16**.
-  * The standard `SPP_MOBILE` or Fast Pair `17` ports do not accept the full framed protocol.
+  * Windows resolves the RFCOMM channel for service UUID `fc9d9fe0-4899-11ee-be56-0242ac120002` using Winsock SDP lookup. The actual channel may vary, so the Windows UI does not hardcode port 16.
+  * The Python backend retains port 16 as a fallback for platforms or manual CLI runs without service discovery.
 
 ## Opcode Registry
 
@@ -86,6 +86,7 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * `0x0200` (512): Read ANC Mode
 * `0x0201` (513): Set ANC Mode
 * `0x0204` (516): ANC Mode Changed (Notification)
+* `0x0202` (514): Read Adaptive Hearing Status | `0x0203` (515): Set Adaptive Hearing Status | `0x0205` (517): Status Changed
 * `0x0300` (768): Read EQ State
 * `0x0301` (769): Enumerate EQ Presets
 * `0x0305` (773): Read Custom EQ
@@ -97,26 +98,39 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * `0x030F` (783): Set Game Mode
 * `0x0311` (785): Hi-Res Mode State Changed (Notification)
 * `0x0312` (786): Game Mode State Changed (Notification)
+* `0x0208` (520): Read Danger Detection | `0x0209` (521): Set | `0x020A` (522): State Changed
+* `0x020B` (523): Read Maximum Volume Protection | `0x020C` (524): Set | `0x020D` (525): State Changed
+* `0x020E` (526): Read Strong Voice Boost | `0x020F` (527): Set | `0x0210` (528): State Changed
+* `0x0211` (529): Read Conversation Awareness | `0x0212` (530): Set | `0x0213` (531): State Changed
+* `0x030A` (778): Read Spatial Audio | `0x030B` (779): Set | `0x0310` (784): State Changed
+* `0x0316` (790): Read Auto Volume | `0x0317` (791): Set | `0x031A` (794): State Changed
+* `0x0318` (792): Read Case Recording | `0x0319` (793): Set | `0x031B` (795): State Changed
+* `0x031C` (796): Read Bass Enhancement | `0x031D` (797): Set | `0x031E` (798): State Changed
+* `0x031F` (799): Read Leakage Compensation | `0x0320` (800): Set | `0x0321` (801): State Changed
 * `0x0400` (1024): Set Fit State (Fit Test start/stop)
 * `0x0401` (1025): Fit Status Changed (Fit Test Result)
 * `0x0402` (1026): Read In-Ear Detection State
 * `0x0403` (1027): Set In-Ear Detection State
 * `0x0404` (1028): In-Ear Status Changed (Notification)
 * `0x0405` (1029): Set FMD State (Find My Device)
+* `0x0406` (1030): Read Dual Connection | `0x0407` (1031): Set | `0x040F` (1039): State Changed
+* `0x040A` (1034): Read LE Audio | `0x040B` (1035): Set | `0x0410` (1040): State Changed
 * `0x040C` (1036): In-Case Status Indication
 
 ## Feature Documentation
 
 ### Active Noise Cancellation (ANC)
-* **Supported Devices:** All (Feature ID 104)
+* **Supported Devices:** Models whose profile includes Feature ID 104.
 * **Read:** Opcode 512 | **Write:** Opcode 513
 * **Payload:** 2 Bytes `[mode, sub_mode]`.
   * `mode = 0x00`: Off
-  * `mode = 0x01`: ANC (`sub_mode` can be `0x01`, `0x02`, `0x03` for varying strengths).
-  * `mode = 0x02`: Transparency (`sub_mode = 0x00` Default, `0x04` Voice Focus).
+  * `mode = 0x01, sub_mode = 0x01`: Adaptive noise cancellation.
+  * `mode = 0x01, sub_mode = 0x03`: Standard noise cancellation.
+  * `mode = 0x02, sub_mode = 0x00`: Transparency.
+* The APK also defines adaptive-hearing status opcodes 514/515/517. Status payloads carry scheme availability and running state; ANC mode selection remains the two-byte 512/513 command above.
 
 ### Custom Equalizer
-* **Supported Devices:** All
+* **Supported Devices:** Model-specific; validate the connected model's profile before use.
 * **Read:** Opcode 773 | **Write:** Opcode 774
 * **Payload:** Exactly 173 bytes long (Little-Endian).
   * `Byte 0`: `0x3F` (63) - Header
@@ -146,6 +160,25 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * **Write Payload:** 1 Byte (`[0x00]` Disable, `[0x01]` Enable).
 * **Notification:** Opcode 789 (`0x0315`). Payload is 1 Byte (`0x1D` = ON, `0x1E` = OFF).
 
+### APK-Profiled Audio and Advanced Controls
+The current Android app's `BudsConfigType` and `PduParser` map these controls to SPP opcodes. The desktop UI only displays a control when its feature ID is in the connected model's profile.
+
+| Control | Feature ID | Read | Set | State event | Set payload |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Spatial Audio | 106 | 778 | 779 | 784 | `[0,0]` off, `[1,0]` spatial, `[1,1]` head tracking |
+| LE Audio | 128 | 1034 | 1035 | 1040 | 1 byte state |
+| Dual Connection | 120 | 1030 | 1031 | 1039 | `[support,state]` |
+| Auto Volume | 111 | 790 | 791 | 794 | 1 byte state |
+| Case Recording | 102 | 792 | 793 | 795 | 1 byte state |
+| Bass Enhancement | 112 | 796 | 797 | 798 | 1 byte state |
+| Danger Detection | 118 | 520 | 521 | 522 | 1 byte state |
+| Maximum Volume Protection | 125 | 523 | 524 | 525 | 1 byte state |
+| Strong Voice Boost | 126 | 526 | 527 | 528 | 1 byte state |
+| Conversation Awareness | 127 | 529 | 530 | 531 | 1 byte state |
+| Leakage Compensation | 124 | 799 | 800 | 801 | 1 byte state |
+
+These opcode mappings are confirmed in the supplied Android APK's SDK code. Physical-device behavior is still model-dependent and should be validated before relying on a new control.
+
 ### Fit Test
 * **Supported Devices:** Feature ID 117
 * **Start:** Opcode 1024 (Payload `[0x01]`). **Stop:** Opcode 1024 (Payload `[0x00]`).
@@ -167,7 +200,7 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * **Packet Framing & CRCs:** CONFIRMED.
 * **Feature Gating / buds_features.json:** CONFIRMED. Identical cross-referencing to UI ViewModels.
 * **Custom EQ Serialization (173-byte layout):** CONFIRMED. Reversed natively from Little-Endian Java ByteBuffer interactions.
-* **ANC Modes:** VERIFIED FUNCTIONAL ON PHYSICAL HARDWARE. Both Noise Cancellation and Transparency Mode toggles, including turning them off entirely, execute perfectly via SPP payloads without error.
+* **ANC:** Off and Transparency commands have been exercised on hardware. The APK maps `[1, 1]` to Adaptive and `[1, 3]` to Noise Cancellation; verify both distinct submodes on the target earbuds.
 * **LDAC Reconnection Workflow:** CONFIRMED.
 
 ## Open Questions

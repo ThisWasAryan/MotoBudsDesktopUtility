@@ -1,0 +1,10 @@
+package com.google.android.play.core.review.internal;
+
+import android.os.Bundle;
+import android.os.IInterface;
+
+/* JADX INFO: compiled from: r8-map-id-5ed79a32fc7baa14ff2f1d69acfef5f332bb5cec416c70943678b2bc6b1e0763 */
+/* JADX INFO: loaded from: classes.dex */
+public interface zzh extends IInterface {
+    void x3(Bundle bundle);
+}

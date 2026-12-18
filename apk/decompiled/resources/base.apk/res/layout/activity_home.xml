@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="layout/activity_home_0"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/mb_parent_cl"
+        android:tag="binding_1"
+        android:background="@color/dynamic_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingStart="@dimen/activity_horizontal_margin"
+        android:paddingEnd="@dimen/activity_horizontal_margin">
+        <include
+            android:id="@+id/collapsing_toolbar"
+            android:background="@color/dynamic_surface"
+            android:visibility="visible"
+            layout="@layout/layout_home_toolbar"/>
+        <androidx.fragment.app.FragmentContainerView
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:id="@+id/nav_host_container"
+            android:background="@color/dynamic_surface"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"/>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    <View
+        android:layout_gravity="end"
+        android:id="@+id/line_separator"
+        android:background="@drawable/bg_line_separator"
+        android:visibility="gone"
+        android:layout_width="@dimen/size_1dp"
+        android:layout_height="match_parent"
+        android:elevation="@dimen/size_2dp"
+        android:layout_marginVertical="@dimen/size_48dp"
+        app:layout_constraintEnd_toEndOf="parent"/>
+</androidx.constraintlayout.widget.ConstraintLayout>

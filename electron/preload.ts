@@ -4,7 +4,12 @@ contextBridge.exposeInMainWorld('api', {
   isWindows: process.platform === 'win32',
   // New Python Backend bridge
   motoCommand: (cmdObj: any) => ipcRenderer.invoke('moto-command', cmdObj),
-  startDaemon: (devMode?: boolean) => ipcRenderer.invoke('start-daemon', devMode),
+  startDaemon: (device?: { mac: string; name: string; serviceUuid?: string }) => ipcRenderer.invoke('start-daemon', device),
+  stopDaemon: () => ipcRenderer.invoke('stop-daemon'),
+  getRegisteredDevice: () => ipcRenderer.invoke('get-registered-device'),
+  registerDevice: (device: { mac: string; name: string; serviceUuid?: string }) => ipcRenderer.invoke('register-device', device),
+  listBluetoothDevices: () => ipcRenderer.invoke('list-bluetooth-devices'),
+  openBluetoothSettings: () => ipcRenderer.invoke('open-bluetooth-settings'),
   onMotoEvent: (callback: (event: any, payload: any) => void) => {
     ipcRenderer.on('moto-event', callback);
   },

@@ -6,17 +6,96 @@ import argparse
 import sys
 import json
 import subprocess
+import select
 
-CLASSIC_MAC = "54:84:50:92:78:AE"
 RFCOMM_PORT = 16
 
 HEAD = b"HEAD"
 TAIL = b"TAIL"
 
+FEATURE_CONFIG_OPCODES = {
+    # Config type in Motorola's current Buds SDK: (read opcode, set opcode).
+    8: (778, 779),   # Spatial Audio
+    9: (1034, 1035), # LE Audio
+    13: (1030, 1031),# Dual Connection
+    25: (790, 791),  # Auto Volume
+    27: (792, 793),  # Case Recording
+    30: (796, 797),  # Bass Enhancement
+    37: (520, 521),  # Danger Detection
+    39: (523, 524),  # Maximum Volume Protection
+    40: (526, 527),  # Strong Voice Boost
+    41: (529, 530),  # Conversation Awareness
+    42: (799, 800),  # Leakage Compensation
+}
+
+
+def connect_windows_rfcomm(mac_address, service_uuid, timeout):
+    """Open the RFCOMM service by UUID so Windows can resolve its SDP channel."""
+    import ctypes
+    import uuid
+
+    class BluetoothGuid(ctypes.Structure):
+        _pack_ = 1
+        _fields_ = [
+            ("data1", ctypes.c_uint32),
+            ("data2", ctypes.c_uint16),
+            ("data3", ctypes.c_uint16),
+            ("data4", ctypes.c_ubyte * 8),
+        ]
+
+    class BluetoothSockAddr(ctypes.Structure):
+        _pack_ = 1
+        _fields_ = [
+            ("address_family", ctypes.c_ushort),
+            ("bluetooth_address", ctypes.c_ulonglong),
+            ("service_class_id", BluetoothGuid),
+            ("port", ctypes.c_ulong),
+        ]
+
+    try:
+        guid_bytes = uuid.UUID(service_uuid).bytes_le
+    except (ValueError, AttributeError) as error:
+        raise ValueError(f"Invalid Bluetooth service UUID: {service_uuid}") from error
+
+    address = BluetoothSockAddr()
+    address.address_family = socket.AF_BLUETOOTH
+    address.bluetooth_address = int(mac_address.replace(":", ""), 16)
+    address.service_class_id = BluetoothGuid.from_buffer_copy(guid_bytes)
+    address.port = 0
+
+    connection = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    connection.setblocking(False)
+    winsock = ctypes.WinDLL("Ws2_32.dll", use_last_error=True)
+    winsock.connect.argtypes = [ctypes.c_size_t, ctypes.POINTER(BluetoothSockAddr), ctypes.c_int]
+    winsock.connect.restype = ctypes.c_int
+    winsock.WSAGetLastError.restype = ctypes.c_int
+
+    try:
+        result = winsock.connect(connection.fileno(), ctypes.byref(address), ctypes.sizeof(address))
+        if result == -1:
+            error_code = winsock.WSAGetLastError()
+            if error_code not in (10035, 10036, 10037):
+                raise OSError(error_code, "Windows RFCOMM service connection failed")
+
+            _readable, writable, exceptional = select.select([], [connection], [connection], timeout)
+            if not writable and not exceptional:
+                raise TimeoutError(f"Timed out discovering or connecting to RFCOMM service {service_uuid}")
+
+            socket_error = connection.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+            if socket_error:
+                raise OSError(socket_error, "Windows RFCOMM service connection failed")
+
+        connection.settimeout(timeout)
+        return connection
+    except Exception:
+        connection.close()
+        raise
+
 class MotoBudsController:
-    def __init__(self, mac_address=CLASSIC_MAC, port=RFCOMM_PORT, output_json=False, is_daemon=False):
+    def __init__(self, mac_address=None, port=RFCOMM_PORT, service_uuid=None, output_json=False, is_daemon=False):
         self.mac_address = mac_address
         self.port = port
+        self.service_uuid = service_uuid
         self.sock = None
         self.output_json = output_json
         self.is_daemon = is_daemon
@@ -28,20 +107,36 @@ class MotoBudsController:
             print(msg)
 
     def connect(self):
-        self.log(f"[*] Connecting to {self.mac_address} on Port {self.port}...")
-        if self.mac_address == "127.0.0.1":
-            self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if not self.mac_address:
+            self.log("[-] No Bluetooth MAC address was selected. Choose your earbuds in the app or pass --mac.")
+            return False
+
+        if sys.platform == "win32" and self.service_uuid:
+            self.log(f"[*] Connecting to RFCOMM service {self.service_uuid} with Windows SDP discovery...")
         else:
-            self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-        self.sock.settimeout(3.0)
-        
+            self.log(f"[*] Connecting to Bluetooth device on RFCOMM port {self.port}...")
         for attempt in range(5):
+            attempt_socket = None
             try:
-                self.sock.connect((self.mac_address, self.port))
+                if self.mac_address == "127.0.0.1":
+                    attempt_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    attempt_socket.settimeout(3.0)
+                    attempt_socket.connect((self.mac_address, self.port))
+                elif sys.platform == "win32" and self.service_uuid:
+                    attempt_socket = connect_windows_rfcomm(self.mac_address, self.service_uuid, 5.0)
+                else:
+                    attempt_socket = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+                    attempt_socket.settimeout(3.0)
+                    attempt_socket.connect((self.mac_address, self.port))
+
+                self.sock = attempt_socket
                 self.log("[+] Connected successfully!")
                 self._initialization_handshake()
                 return True
             except Exception as e:
+                if attempt_socket:
+                    attempt_socket.close()
+                self.sock = None
                 self.log(f"[-] Connection attempt {attempt+1} failed: {e}")
                 time.sleep(0.5)
                 
@@ -170,7 +265,7 @@ class MotoBudsController:
 
         # The earbuds will internally reboot to renegotiate the LDAC codec.
         # We must bounce the adapter unconditionally because in daemon mode, _send_and_receive returns None.
-        if self.mac_address != "127.0.0.1":
+        if self.mac_address != "127.0.0.1" and sys.platform == "linux":
             import subprocess
             # We use disconnect and connect to force the Linux A2DP stack to renegotiate
             # the codec successfully without taking down the entire bluetooth adapter.
@@ -214,6 +309,28 @@ class MotoBudsController:
         resp = self._send_and_receive(0x0306, bytes(payload))
         return resp.hex() if resp else None
 
+    def set_feature_config(self, config_type, value):
+        """Set a config exposed by Motorola's current Buds SDK."""
+        config_type = int(config_type)
+        value = int(value)
+        if value not in (0, 1, 2):
+            raise ValueError("Feature value must be 0, 1, or 2")
+        opcodes = FEATURE_CONFIG_OPCODES.get(config_type)
+        if not opcodes:
+            raise ValueError(f"Unsupported feature config type: {config_type}")
+
+        _read_opcode, set_opcode = opcodes
+        if config_type == 8:  # Spatial Audio: 0=off, 1=spatial, 2=head tracking
+            payload = bytes([0, 0] if value == 0 else [1, value - 1])
+        elif config_type == 13:  # Dual Connection carries support and state bytes
+            payload = bytes([1, value])
+        else:
+            if value == 2:
+                raise ValueError(f"Feature config type {config_type} is a boolean")
+            payload = bytes([value])
+
+        return self._send_and_receive(set_opcode, payload)
+
     def set_gesture(self, earbud: int, gesture_type: int, function_id: int):
         self.log(f"[*] Setting Gesture: Earbud={earbud}, Type={gesture_type}, Func={function_id}")
         resp = self._send_and_receive(0x0102, bytes([earbud, gesture_type, function_id]))
@@ -223,7 +340,8 @@ def main():
     parser = argparse.ArgumentParser(description="Moto Buds Controller")
     parser.add_argument("--battery", action="store_true", help="Read battery levels")
     parser.add_argument("--info", action="store_true", help="Read hardware info")
-    parser.add_argument("--anc", type=int, choices=[0, 1, 2], help="Set ANC Mode (0=Off, 1=ANC, 2=Transparency)")
+    parser.add_argument("--anc", type=int, choices=[0, 1, 2], help="Set Noise Control (0=Off, 1=ANC, 2=Transparency)")
+    parser.add_argument("--anc-submode", type=int, choices=[0, 1, 2, 3, 4], help="ANC subtype for --anc=1 (1=Adaptive, 3=Noise Cancellation)")
     parser.add_argument("--game", type=int, choices=[0, 1], help="Set Game Mode")
     parser.add_argument("--inear", type=int, choices=[0, 1], help="Set In-Ear Detection")
     parser.add_argument("--volboost", type=int, choices=[0, 1], help="Set Volume Boost")
@@ -232,12 +350,15 @@ def main():
     parser.add_argument("--fmd", type=int, choices=[0, 1, 2, 3], help="Set Find My Device Mode")
     parser.add_argument("--daemon", action="store_true", help="Run as a long-lived bidirectional daemon using stdin/stdout")
     parser.add_argument("--keepalive", type=int, help="Keep SPP connection alive for N seconds to capture async events")
-    parser.add_argument("--sync", action="store_true", help="Sync startup states (ANC, HiRes, Game, InEar)")
+    parser.add_argument("--sync", action="store_true", help="Sync startup states (ANC, audio, EQ, gestures)")
     parser.add_argument("--json", action="store_true", help="Output results in JSON format")
-    parser.add_argument("--mac", type=str, default=CLASSIC_MAC, help="MAC address or 127.0.0.1 for mock")
+    parser.add_argument("--mac", type=str, default=None, help="Bluetooth MAC address or 127.0.0.1 for mock")
     parser.add_argument("--port", type=int, default=RFCOMM_PORT, help="Port")
+    parser.add_argument("--service-uuid", type=str, default=None, help="RFCOMM service UUID for Windows SDP discovery")
     
     args = parser.parse_args()
+    if args.anc_submode is not None and args.anc != 1:
+        parser.error("--anc-submode can only be used with --anc=1")
     
     if not any([args.battery, args.info, args.anc is not None, args.game is not None, args.inear is not None, args.volboost is not None, args.hires is not None, args.fit is not None, args.fmd is not None, args.sync, args.daemon]):
         parser.print_help()
@@ -255,7 +376,7 @@ def main():
         except Exception:
             pass
 
-    controller = MotoBudsController(mac_address=args.mac, port=args.port, output_json=args.json, is_daemon=args.daemon)
+    controller = MotoBudsController(mac_address=args.mac, port=args.port, service_uuid=args.service_uuid, output_json=args.json, is_daemon=args.daemon)
     
     if args.daemon:
         if not controller.connect():
@@ -279,8 +400,9 @@ def main():
                     cmd = json.loads(line)
                     op = cmd.get("op")
                     if op == "anc":
-                        sub_mode = 1 if cmd.get("mode") == 1 else 0
-                        controller.toggle_anc(cmd.get("mode"), sub_mode)
+                        mode = int(cmd.get("mode", 0))
+                        sub_mode = int(cmd.get("subMode", 1 if mode == 1 else 0))
+                        controller.toggle_anc(mode, sub_mode)
                     elif op == "game":
                         controller.toggle_game_mode(cmd.get("enabled"))
                     elif op == "inear":
@@ -295,6 +417,8 @@ def main():
                         controller.toggle_fmd(int(cmd.get("left", 0)), int(cmd.get("right", 0)))
                     elif op == "eq":
                         controller.set_custom_eq(cmd.get("bands"))
+                    elif op == "feature-config":
+                        controller.set_feature_config(cmd.get("configType"), cmd.get("value"))
                     elif op == "gesture":
                         controller.set_gesture(cmd.get("earbud"), cmd.get("gesture"), cmd.get("func"))
                     elif op == "sync":
@@ -303,12 +427,16 @@ def main():
                         res_game = controller._send_and_receive(0x030E, b"")
                         res_inear = controller._send_and_receive(0x0402, b"")
                         res_gestures = controller._send_and_receive(0x0100, b"")
+                        res_eq = controller._send_and_receive(0x0305, b"")
+                        for read_opcode, _set_opcode in FEATURE_CONFIG_OPCODES.values():
+                            controller._send_and_receive(read_opcode, b"")
                         sync_data = {}
                         if res_anc: sync_data["anc_raw"] = res_anc.hex()
                         if res_hires: sync_data["hires_raw"] = res_hires.hex()
                         if res_game: sync_data["game_raw"] = res_game.hex()
                         if res_inear: sync_data["inear_raw"] = res_inear.hex()
                         if res_gestures: sync_data["gestures_raw"] = res_gestures.hex()
+                        if res_eq: sync_data["eq_raw"] = res_eq.hex()
                         print(json.dumps({"type": "sync", "data": sync_data}), flush=True)
                     elif op == "battery":
                         res = controller.read_battery()
@@ -373,7 +501,7 @@ def main():
             res = controller.get_hardware_info()
             results["data"]["hardware_raw"] = res
         if args.anc is not None:
-            sub_mode = 1 if args.anc == 1 else 0
+            sub_mode = args.anc_submode if args.anc_submode is not None else (3 if args.anc == 1 else 0)
             res = controller.toggle_anc(args.anc, sub_mode)
             results["data"]["anc_response"] = res
         if args.game is not None:
@@ -402,11 +530,15 @@ def main():
             res_game = controller._send_and_receive(0x030E, b"")
             res_inear = controller._send_and_receive(0x0402, b"")
             res_gestures = controller._send_and_receive(0x0100, b"")
+            res_eq = controller._send_and_receive(0x0305, b"")
+            for _config_type, (read_opcode, _set_opcode) in FEATURE_CONFIG_OPCODES.items():
+                controller._send_and_receive(read_opcode, b"")
             if res_anc: results["data"]["anc_raw"] = res_anc.hex()
             if res_hires: results["data"]["hires_raw"] = res_hires.hex()
             if res_game: results["data"]["game_raw"] = res_game.hex()
             if res_inear: results["data"]["inear_raw"] = res_inear.hex()
             if res_gestures: results["data"]["gestures_raw"] = res_gestures.hex()
+            if res_eq: results["data"]["eq_raw"] = res_eq.hex()
 
         if args.keepalive:
             controller.log(f"[*] Keeping connection alive for {args.keepalive} seconds...")

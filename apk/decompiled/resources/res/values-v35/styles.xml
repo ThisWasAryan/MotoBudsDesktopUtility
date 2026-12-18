@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.V35.CtaTextViewStyle" parent="@style/Base.CtaTextViewStyle">
+        <item name="android:justificationMode">2</item>
+    </style>
+    <style name="CtaTextViewStyle" parent="@style/Base.V35.CtaTextViewStyle">
+    </style>
+</resources>

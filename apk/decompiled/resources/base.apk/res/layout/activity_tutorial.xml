@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="layout/activity_tutorial_0"
+    android:background="@color/dynamic_surface"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <include
+        android:id="@+id/collapsingToolbar"
+        android:background="@color/dynamic_surface"
+        layout="@layout/layout_home_toolbar"/>
+    <androidx.fragment.app.FragmentContainerView
+        android:name="androidx.navigation.fragment.NavHostFragment"
+        android:id="@+id/nav_host_fragment"
+        android:background="@color/dynamic_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:defaultNavHost="true"
+        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"/>
+    <LinearLayout
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="@color/dynamic_surface"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <com.google.android.material.button.MaterialButton
+            android:layout_gravity="bottom"
+            android:id="@+id/btnComplete"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/wearing_instruction_button"
+            android:layout_marginHorizontal="@dimen/padding_32dp"
+            android:paddingVertical="@dimen/size_12dp"
+            style="@style/DarkButtonTheme"/>
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="40dp"
+    android:width="157dp"
+    android:viewportWidth="157"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#c3c6cf"
+        android:pathData="M31.8,13.33a47.23,5 0,1 0,94.46 0a47.23,5 0,1 0,-94.46 0z"
+        android:strokeAlpha="0.2"
+        android:fillAlpha="0.2"/>
+    <path
+        android:fillColor="@color/buds_base_active"
+        android:pathData="M76.71,30V28C35.84,27.82 3,21.62 3,14C3,6.27 36.8,0 78.5,0C120.2,0 154,6.27 154,14C154,21.71 120.36,27.97 78.79,28V30C122.01,29.97 157,23.27 157,15C157,6.72 121.85,0 78.5,0C35.15,0 0,6.72 0,15C0,23.17 34.19,29.81 76.71,30Z"
+        android:fillType="evenOdd"/>
+    <path
+        android:fillColor="@color/buds_base_active"
+        android:pathData="M80,40C86.63,40 92,34.63 92,28C92,21.37 86.63,16 80,16C73.37,16 68,21.37 68,28C68,34.63 73.37,40 80,40ZM78.79,22.2H76.71V33.4H84.65V31.64H78.79V22.2Z"
+        android:fillType="evenOdd"/>
+</vector>

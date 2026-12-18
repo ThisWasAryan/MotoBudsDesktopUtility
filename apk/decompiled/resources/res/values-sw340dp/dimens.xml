@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="landing_page_button_end_margin">32dp</dimen>
+    <dimen name="landing_page_text_end_margin">32dp</dimen>
+</resources>

@@ -1,39 +1,29 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useDeviceStore } from '../store/useDeviceStore';
-import { motion } from 'framer-motion';
+import { useState, useRef, useCallback } from 'react';
+import { useDeviceStore, EQ_PRESETS } from '../store/useDeviceStore';
+import { ChevronLeft } from 'lucide-react';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 
 const FREQS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 const TRACK_HEIGHT = 200;
 const MIN_GAIN = -3;
 const MAX_GAIN = 3;
 
-export const PRESETS: Record<string, number[]> = {
-  'Flat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  'Bass Boost': [3.0, 2.5, 1.5, 0.5, 0, 0, 0, 0, 0, 0],
-  'Brilliant Treble': [0, 0, 0, 0, 0, 0, 0.5, 1.5, 2.5, 3.0],
-  'Classical': [1.5, 1.0, 0.5, 0, -0.5, 0, 0.5, 1.0, 1.5, 2.0],
-  'Electronic': [2.5, 2.0, 1.0, 0, -1.0, 0, 1.0, 2.0, 2.5, 3.0],
-  'Acoustic': [1.0, 1.5, 0.5, 0, 0, 0.5, 1.0, 1.5, 1.0, 0.5],
-  'Vocal': [-1.0, -0.5, 0, 1.0, 2.0, 2.5, 2.0, 1.0, 0, -1.0],
-};
-
 export const Equalizer = () => {
-  const { eqBands, setEqBands, eqPreset, setEqPreset } = useDeviceStore();
-  const [localBands, setLocalBands] = useState<number[]>(eqBands);
-
-  useEffect(() => {
-    setLocalBands(eqBands);
-  }, [eqBands]);
+  const { eqBands, setEqBands, eqPreset, setEqPreset, goBack } = useDeviceStore();
+  const [draftBands, setDraftBands] = useState<number[] | null>(null);
+  const localBands = draftBands ?? eqBands;
 
   const commitBands = useCallback(() => {
     setEqBands(localBands);
+    setDraftBands(null);
   }, [localBands, setEqBands]);
 
   const handlePresetClick = (presetName: string) => {
     setEqPreset(presetName);
     if (presetName !== 'Custom EQ') {
-      const newBands = PRESETS[presetName];
-      setLocalBands(newBands);
+      const newBands = EQ_PRESETS[presetName];
+      setDraftBands(null);
       setEqBands(newBands);
     }
   };
@@ -58,7 +48,7 @@ export const Equalizer = () => {
     newBands[1] = val * 0.8;
     newBands[2] = val * 0.5;
     newBands[3] = val * 0.2;
-    setLocalBands(newBands);
+    setDraftBands(newBands);
   };
 
   const handleTrebleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,7 +59,7 @@ export const Equalizer = () => {
     newBands[7] = val * 0.5;
     newBands[8] = val * 0.8;
     newBands[9] = val;
-    setLocalBands(newBands);
+    setDraftBands(newBands);
   };
 
   // Compute average macro values for the sliders
@@ -77,50 +67,30 @@ export const Equalizer = () => {
   const currentTrebleMacro = localBands[9] || 0;
 
   return (
-    <motion.div 
-      className="right-content"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-    >
+    <PageTransition className="right-content">
       <div className="eq-container">
-        <div className="eq-header" style={{ marginBottom: '16px' }}>
+        <div className="eq-header">
           <div>
+            <button type="button" className="subview-back-btn" onClick={goBack}>
+              <ChevronLeft size={14} />
+              <span>Back</span>
+            </button>
             <h1 className="page-title">Equalizer</h1>
-            <p className="page-subtitle">Customize your sound profile</p>
           </div>
-          <button className="eq-reset-btn" onClick={resetBands}>Reset</button>
+          <button type="button" className="eq-reset-btn" onClick={resetBands}>Reset</button>
         </div>
 
         {/* Presets List */}
-        <div className="eq-presets-scroll" style={{
-          display: 'flex',
-          gap: '12px',
-          overflowX: 'auto',
-          paddingBottom: '16px',
-          marginBottom: '8px',
-          scrollbarWidth: 'none'
-        }}>
-          {['Custom EQ', ...Object.keys(PRESETS)].map(preset => (
+        <div className="eq-presets-scroll">
+          {['Custom EQ', ...Object.keys(EQ_PRESETS)].map(preset => (
             <button
               key={preset}
+              type="button"
+              className={`eq-preset-pill ${eqPreset === preset ? 'active' : ''}`}
               onClick={() => handlePresetClick(preset)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '20px',
-                border: '1px solid',
-                borderColor: eqPreset === preset ? 'var(--accent)' : 'rgba(255,255,255,0.05)',
-                backgroundColor: eqPreset === preset ? 'var(--accent-dim)' : 'var(--surface-1)',
-                color: eqPreset === preset ? 'var(--accent)' : 'var(--text-1)',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                fontWeight: 500,
-                boxShadow: eqPreset === preset ? 'var(--shadow-glow)' : 'none',
-                transition: 'all 0.2s'
-              }}
             >
-              {preset}
+              <span className="eq-preset-led" aria-hidden="true" />
+              <span>{preset}</span>
             </button>
           ))}
         </div>
@@ -128,46 +98,37 @@ export const Equalizer = () => {
         <div className="eq-panel">
           {/* Macro Sliders for Custom EQ */}
           {eqPreset === 'Custom EQ' && (
-            <div style={{
-              display: 'flex',
-              gap: '24px',
-              padding: '24px',
-              backgroundColor: 'var(--surface-2)',
-              borderRadius: '16px',
-              marginBottom: '24px',
-              border: '1px solid var(--border)',
-              boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)'
-            }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '0.9rem', color: 'var(--text-2)' }}>Bass</span>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 600 }}>{currentBassMacro > 0 ? '+' : ''}{currentBassMacro.toFixed(1)}</span>
+            <div className="eq-macro-grid">
+              <div className="eq-macro-control">
+                <div className="eq-macro-labels">
+                  <span className="eq-macro-name">Bass</span>
+                  <span className="eq-macro-val">{currentBassMacro > 0 ? '+' : ''}{currentBassMacro.toFixed(1)} dB</span>
                 </div>
-                <input 
-                  type="range" 
-                  min="-3" max="3" step="0.1" 
+                <input
+                  type="range"
+                  aria-label="Bass macro level"
+                  min="-3" max="3" step="0.1"
                   value={currentBassMacro}
                   onChange={handleBassChange}
                   onMouseUp={commitBands}
                   onTouchEnd={commitBands}
                   className="macro-slider"
-                  style={{ width: '100%' }}
                 />
               </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '0.9rem', color: 'var(--text-2)' }}>Treble</span>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 600 }}>{currentTrebleMacro > 0 ? '+' : ''}{currentTrebleMacro.toFixed(1)}</span>
+              <div className="eq-macro-control">
+                <div className="eq-macro-labels">
+                  <span className="eq-macro-name">Treble</span>
+                  <span className="eq-macro-val">{currentTrebleMacro > 0 ? '+' : ''}{currentTrebleMacro.toFixed(1)} dB</span>
                 </div>
-                <input 
-                  type="range" 
-                  min="-3" max="3" step="0.1" 
+                <input
+                  type="range"
+                  aria-label="Treble macro level"
+                  min="-3" max="3" step="0.1"
                   value={currentTrebleMacro}
                   onChange={handleTrebleChange}
                   onMouseUp={commitBands}
                   onTouchEnd={commitBands}
                   className="macro-slider"
-                  style={{ width: '100%' }}
                 />
               </div>
             </div>
@@ -183,7 +144,7 @@ export const Equalizer = () => {
                   switchToCustom();
                   const newBands = [...localBands];
                   newBands[i] = val;
-                  setLocalBands(newBands);
+                  setDraftBands(newBands);
                 }}
                 onCommit={commitBands}
               />
@@ -191,7 +152,9 @@ export const Equalizer = () => {
           </div>
         </div>
       </div>
-    </motion.div>
+
+      <SubviewStatusBar />
+    </PageTransition>
   );
 };
 

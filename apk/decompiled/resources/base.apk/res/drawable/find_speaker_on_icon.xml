@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/speaker_bg"
+        android:drawable="@drawable/bg_circle_blue"/>
+    <item
+        android:drawable="@drawable/find_speaker_on"
+        android:left="@dimen/padding_16dp"
+        android:top="@dimen/padding_16dp"
+        android:right="@dimen/padding_16dp"
+        android:bottom="@dimen/padding_16dp"
+        android:autoMirrored="true"/>
+</layer-list>

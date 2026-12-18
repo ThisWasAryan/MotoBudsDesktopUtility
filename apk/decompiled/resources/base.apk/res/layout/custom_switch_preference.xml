@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/container"
+    android:tag="layout/custom_switch_preference_0"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <androidx.appcompat.widget.AppCompatTextView
+        android:textSize="@dimen/text_size_18sp"
+        android:textStyle="bold"
+        android:textColor="@color/dynamic_on_surface"
+        android:id="@+id/titleTextView"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="@dimen/line_spacing_2sp"
+        android:fontFamily="@font/rookery_new_bold"
+        android:layout_marginEnd="@dimen/margin_20dp"
+        android:lineHeight="@dimen/line_height_24sp"
+        app:layout_constraintEnd_toStartOf="@+id/switchStatus"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
+    <androidx.appcompat.widget.AppCompatTextView
+        android:textSize="@dimen/text_size_14sp"
+        android:textColor="@color/dynamic_on_surface_variant"
+        android:ellipsize="end"
+        android:id="@+id/subTitleTextView"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:maxLines="4"
+        android:lineSpacingExtra="@dimen/line_spacing_3sp"
+        android:fontFamily="@font/rookery_new_regular"
+        android:layout_marginEnd="@dimen/margin_20dp"
+        android:lineHeight="@dimen/line_height_20sp"
+        app:layout_constraintEnd_toStartOf="@+id/switchStatus"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/titleTextView"/>
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchStatus"
+        android:focusable="false"
+        android:clickable="false"
+        android:layout_width="@dimen/width_switch_compat"
+        android:layout_height="@dimen/height_switch_compat"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        style="@style/RoundedSwitch"/>
+</androidx.constraintlayout.widget.ConstraintLayout>

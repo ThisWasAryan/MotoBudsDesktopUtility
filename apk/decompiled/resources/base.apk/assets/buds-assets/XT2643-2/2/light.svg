@@ -1,0 +1,16 @@
+<!--
+  - Copyright (C) 2026 Motorola Mobility LLC.
+  - All Rights Reserved.
+  - Motorola Mobility Confidential Restricted.
+  -->
+
+<svg width="412" height="916" viewBox="0 0 412 916" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="412" height="916" fill="url(#paint0_linear_43447_104586)"/>
+<defs>
+<linearGradient id="paint0_linear_43447_104586" x1="206" y1="906" x2="206" y2="5.94886e-06" gradientUnits="userSpaceOnUse">
+<stop offset="0.402896" stop-color="#F9F9F9"/>
+<stop offset="0.795391" stop-color="#8B92BB"/>
+<stop offset="1" stop-color="#525CA3"/>
+</linearGradient>
+</defs>
+</svg>

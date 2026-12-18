@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="IS_CLI_WIDGET_IMMERSIVE_READY">true</bool>
+    <bool name="IS_DOLBY_TUNING_ENABLED">true</bool>
+    <bool name="IS_FEATURE_NEW_MODEL_CLOUD_SUPPORT">true</bool>
+    <bool name="abc_action_bar_embed_tabs">true</bool>
+    <bool name="config_materialPreferenceIconSpaceReserved">false</bool>
+    <bool name="enableExtensionAppFunctionService">true</bool>
+    <bool name="enablePlatformAppFunctionService">false</bool>
+    <bool name="enable_system_alarm_service_default">false</bool>
+    <bool name="enable_system_foreground_service_default">true</bool>
+    <bool name="enable_system_job_service_default">true</bool>
+    <bool name="workmanager_test_configuration">false</bool>
+</resources>

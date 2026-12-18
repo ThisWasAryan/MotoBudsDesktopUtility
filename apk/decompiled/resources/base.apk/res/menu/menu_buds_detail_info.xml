@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:icon="@drawable/ic_feedback"
+        android:id="@+id/feedback"
+        android:title="@string/feedback"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/b2g"
+        android:title="@string/send_bug_to_b2g"
+        app:showAsAction="never"/>
+    <item
+        android:icon="@drawable/menu"
+        android:id="@+id/about"
+        android:title="@string/about"
+        android:iconTint="@color/color_rounded_switch_track_unchecked"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/remove"
+        android:title="@string/remove_device_text"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/fmd"
+        android:visible="false"
+        android:title="@string/fmd_title"
+        app:showAsAction="never"/>
+</menu>

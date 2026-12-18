@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:height="108dp"
+    android:width="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@drawable/_ic_launcher_motobuds_monochrome__0_res_0x7f080018"
+        android:pathData="M33.02,44.01C33.17,44.39 33.35,44.77 33.55,45.14C37.24,52 41.11,55.69 50.44,55.69C52.26,55.69 54.01,55.46 55.66,55.02L63.93,70.29C65.89,73.9 64.55,78.41 60.95,80.36C57.34,82.32 52.83,80.98 50.87,77.38L33.68,45.67C33.38,45.14 33.17,44.58 33.02,44.01Z"/>
+    <path
+        android:fillColor="@drawable/_ic_launcher_motobuds_monochrome__1_res_0x7f080019"
+        android:pathData="M33.55,45.14C29.66,37.93 33.55,26.14 50.44,28.25C54.87,28.8 58.93,30.24 61.96,32.41V51.87C61.96,51.91 61.96,51.96 61.96,52C58.95,54.29 54.89,55.69 50.44,55.69C41.11,55.69 37.24,52 33.55,45.14Z"/>
+    <path
+        android:fillColor="@drawable/_ic_launcher_motobuds_monochrome__2_res_0x7f08001a"
+        android:pathData="M61.96,32.13C61.96,30.91 63.04,29.97 64.25,30.15L68.99,30.84C72.92,31.42 75.84,34.79 75.84,38.76V45.24C75.84,49.21 72.92,52.58 68.99,53.16L64.25,53.85C63.04,54.02 61.96,53.09 61.96,51.87V32.13Z"/>
+</vector>

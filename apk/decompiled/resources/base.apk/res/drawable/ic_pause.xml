@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="104dp"
+    android:width="168dp"
+    android:viewportWidth="168"
+    android:viewportHeight="104">
+    <group>
+        <clip-path android:pathData="M20,51C20,33.33 34.33,19 52,19H116C133.67,19 148,33.33 148,51C148,68.67 133.67,83 116,83H52C34.33,83 20,68.67 20,51Z"/>
+        <path
+            android:fillColor="@color/dynamic_focus"
+            android:pathData="M20,51C20,33.33 34.33,19 52,19H116C133.67,19 148,33.33 148,51C148,68.67 133.67,83 116,83H52C34.33,83 20,68.67 20,51Z"/>
+        <group>
+            <clip-path android:pathData="M68,35h32v32h-32z"/>
+            <path
+                android:fillColor="@color/dynamic_on_focus"
+                android:pathData="M77.07,40.66C75.74,40.66 74.67,41.74 74.67,43.06V59.6C74.67,60.92 75.74,62 77.07,62H78.93C80.26,62 81.33,60.92 81.33,59.6V43.06C81.33,41.74 80.26,40.66 78.93,40.66H77.07Z"/>
+            <path
+                android:fillColor="@color/dynamic_on_focus"
+                android:pathData="M89.07,40.66C87.74,40.66 86.67,41.74 86.67,43.06V59.6C86.67,60.92 87.74,62 89.07,62H90.93C92.26,62 93.33,60.92 93.33,59.6V43.06C93.33,41.74 92.26,40.66 90.93,40.66H89.07Z"/>
+        </group>
+    </group>
+</vector>

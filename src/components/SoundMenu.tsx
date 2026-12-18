@@ -1,17 +1,32 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Gamepad2, Volume2, Activity, Radio, AlertTriangle } from 'lucide-react';
+import { Gamepad2, Volume2, Activity, Radio, AlertTriangle, Sliders, ChevronRight, ChevronLeft, Waves, Gauge, AudioLines, Crosshair } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
+import { FeatureToggleRow } from './FeatureToggleRow';
 
 export const SoundMenu = () => {
-  const { name, gameMode, setGameMode, volBoost, setVolBoost, hiRes, setHiRes, setCurrentView } = useDeviceStore();
-  
+  const {
+    features,
+    gameMode,
+    setGameMode,
+    volBoost,
+    setVolBoost,
+    hiRes,
+    setHiRes,
+    bassEnhancement,
+    autoVolume,
+    leakageCompensation,
+    spatialAudioMode,
+    setFeatureConfig,
+    setCurrentView,
+    goBack,
+  } = useDeviceStore();
   const [conflictDialog, setConflictDialog] = useState<'game' | 'hires' | null>(null);
-  
-  const isWindows = window.api?.isWindows;
 
   const handleToggleHiRes = () => {
-    if (isWindows) return;
     if (!hiRes && gameMode) {
       setConflictDialog('hires');
     } else {
@@ -39,141 +54,190 @@ export const SoundMenu = () => {
   };
 
   return (
-    <>
-      <motion.div 
-        className="right-content"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.25 }}
-      >
+    <PageTransition className="right-content">
         <div className="page-header">
+          <button type="button" className="subview-back-btn" onClick={goBack}>
+            <ChevronLeft size={14} />
+            <span>Back</span>
+          </button>
           <h1 className="page-title">Sound</h1>
-          <p className="page-subtitle">Audio modes and enhancements</p>
         </div>
 
         <div className="settings-group">
-          {/* Spatial Audio — Only for Moto Buds+ */}
-          {name === 'Moto Buds+' && (
-            <div className="setting-row">
-              <div className="setting-info">
-                <div className="setting-icon">
-                  <Radio size={18} />
-                </div>
-                <div className="setting-text">
-                  <span className="setting-title">Spatial Audio</span>
-                  <span className="setting-desc">Immersive three-dimensional audio</span>
-                </div>
-              </div>
-            </div>
+          {features.includes(106) && (
+            <FeatureToggleRow
+              Icon={Radio}
+              title="Spatial Audio"
+              description="Immersive three-dimensional soundstage"
+              enabled={spatialAudioMode > 0}
+              onToggle={() => setFeatureConfig(8, spatialAudioMode > 0 ? 0 : 1)}
+            />
+          )}
+          {features.includes(107) && (
+            <FeatureToggleRow
+              Icon={Crosshair}
+              title="Head Tracking"
+              description="Keep spatial audio fixed as you move"
+              enabled={spatialAudioMode === 2}
+              onToggle={() => setFeatureConfig(8, spatialAudioMode === 2 ? 1 : 2)}
+            />
           )}
 
-          {/* Hi-Res Mode */}
-          <div 
-            title={isWindows ? "Windows Bluetooth audio stacks generally do not support application-controlled codec switching. This feature is currently unavailable on Windows." : undefined}
-          >
-            <div 
-              className="setting-row"
-              style={{ opacity: isWindows ? 0.5 : 1, pointerEvents: isWindows ? 'none' : 'auto' }}
-            >
-              <div className="setting-info">
-                <div className={`setting-icon ${hiRes ? 'accent' : ''}`}>
-                  <Activity size={18} />
-                </div>
-                <div className="setting-text">
-                  <span className="setting-title">Hi-Res Audio</span>
-                  <span className="setting-desc">LDAC high-resolution codec</span>
-                </div>
+          {features.includes(109) && <div className="setting-row interactive" onClick={handleToggleHiRes}>
+            <div className="setting-info">
+              <div className={`setting-icon ${hiRes ? 'accent' : ''}`}>
+                <Activity size={17} />
               </div>
-              <button className={`toggle ${hiRes ? 'on' : 'off'}`} onClick={handleToggleHiRes} disabled={isWindows}>
-                <div className="toggle-thumb" />
-              </button>
+              <div className="setting-text">
+                <span className="setting-title">Hi-Res Audio</span>
+                <span className="setting-desc">High-bitrate LDAC codec (earbuds briefly reconnect)</span>
+              </div>
             </div>
-          </div>
+            <button
+              type="button"
+              aria-label="Toggle Hi-Res Audio"
+              className={`toggle ${hiRes ? 'on' : 'off'}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleHiRes();
+              }}
+            >
+              <div className="toggle-thumb" />
+            </button>
+          </div>}
 
-          {/* Gaming Mode */}
-          <div className="setting-row">
+          {features.includes(110) && <div className="setting-row interactive" onClick={handleToggleGameMode}>
             <div className="setting-info">
               <div className={`setting-icon ${gameMode ? 'accent' : ''}`}>
-                <Gamepad2 size={18} />
+                <Gamepad2 size={17} />
               </div>
               <div className="setting-text">
                 <span className="setting-title">Game Mode</span>
-                <span className="setting-desc">Minimise audio latency</span>
+                <span className="setting-desc">Minimize audio latency for gaming and video</span>
               </div>
             </div>
-            <button className={`toggle ${gameMode ? 'on' : 'off'}`} onClick={handleToggleGameMode}>
+            <button
+              type="button"
+              aria-label="Toggle Game Mode"
+              className={`toggle ${gameMode ? 'on' : 'off'}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleGameMode();
+              }}
+            >
               <div className="toggle-thumb" />
             </button>
-          </div>
+          </div>}
 
-          {/* Volume Booster */}
-          <div className="setting-row">
+          {features.includes(113) && <div className="setting-row interactive" onClick={() => setVolBoost(!volBoost)}>
             <div className="setting-info">
               <div className={`setting-icon ${volBoost ? 'accent' : ''}`}>
-                <Volume2 size={18} />
+                <Volume2 size={17} />
               </div>
               <div className="setting-text">
                 <span className="setting-title">Volume Boost</span>
-                <span className="setting-desc">Increase maximum volume</span>
+                <span className="setting-desc">Increase maximum earbud volume output</span>
               </div>
             </div>
-            <button className={`toggle ${volBoost ? 'on' : 'off'}`} onClick={() => setVolBoost(!volBoost)}>
+            <button
+              type="button"
+              aria-label="Toggle Volume Boost"
+              className={`toggle ${volBoost ? 'on' : 'off'}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setVolBoost(!volBoost);
+              }}
+            >
               <div className="toggle-thumb" />
             </button>
-          </div>
+          </div>}
 
-          {/* Equalizer Link */}
+          {features.includes(112) && (
+            <FeatureToggleRow
+              Icon={Waves}
+              title="Bass Enhancement"
+              description="Add low-frequency weight to your audio"
+              enabled={bassEnhancement}
+              onToggle={() => setFeatureConfig(30, bassEnhancement ? 0 : 1)}
+            />
+          )}
+
+          {features.includes(111) && (
+            <FeatureToggleRow
+              Icon={Gauge}
+              title="Auto Volume"
+              description="Balance volume as your surroundings change"
+              enabled={autoVolume}
+              onToggle={() => setFeatureConfig(25, autoVolume ? 0 : 1)}
+            />
+          )}
+
+          {features.includes(124) && (
+            <FeatureToggleRow
+              Icon={AudioLines}
+              title="Leakage Compensation"
+              description="Tune playback to reduce sound leakage"
+              enabled={leakageCompensation}
+              onToggle={() => setFeatureConfig(42, leakageCompensation ? 0 : 1)}
+            />
+          )}
+
           <div className="setting-row interactive" onClick={() => setCurrentView('equalizer')}>
             <div className="setting-info">
               <div className="setting-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /></svg>
+                <Sliders size={17} />
               </div>
               <div className="setting-text">
                 <span className="setting-title">Equalizer</span>
-                <span className="setting-desc">Custom 10-band tuning</span>
+                <span className="setting-desc">Custom 10-band sound tuning and presets</span>
               </div>
             </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ color: 'var(--text-3)' }}><polyline points="9 18 15 12 9 6" /></svg>
+            <ChevronRight size={17} color="var(--text-3)" />
           </div>
         </div>
-      </motion.div>
 
-      {/* ─── Conflict Dialog ─── */}
-      <AnimatePresence>
-        {conflictDialog && (
-          <motion.div 
-            className="dialog-overlay"
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }}
-          >
-            <motion.div 
-              className="dialog-card"
-              initial={{ scale: 0.95, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
+        <SubviewStatusBar />
+
+      {createPortal(
+        <AnimatePresence>
+          {conflictDialog && (
+            <motion.div
+              className="dialog-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
             >
-              <div className="dialog-header">
-                <div className="dialog-icon">
-                  <AlertTriangle size={20} />
+              <motion.div
+                className="dialog-card"
+                initial={{ scale: 0.96, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.96, opacity: 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                <div className="dialog-header">
+                  <div className="dialog-icon">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <span className="dialog-title">Switch Audio Mode?</span>
                 </div>
-                <span className="dialog-title">Mode Conflict</span>
-              </div>
-              <p className="dialog-body">
-                Hi-Res Audio and Game Mode cannot be active simultaneously. 
-                Enabling {conflictDialog === 'hires' ? 'Hi-Res Audio' : 'Game Mode'} will 
-                disable {conflictDialog === 'hires' ? 'Game Mode' : 'Hi-Res Audio'}.
-              </p>
-              <div className="dialog-actions">
-                <button className="dialog-btn dialog-btn-secondary" onClick={() => setConflictDialog(null)}>Cancel</button>
-                <button className="dialog-btn dialog-btn-primary" onClick={confirmConflict}>Proceed</button>
-              </div>
+                <p className="dialog-body">
+                  Enabling {conflictDialog === 'hires' ? 'Hi-Res Audio' : 'Game Mode'} will turn off{' '}
+                  {conflictDialog === 'hires' ? 'Game Mode' : 'Hi-Res Audio'}.
+                </p>
+                <div className="dialog-actions">
+                  <button type="button" className="dialog-btn dialog-btn-secondary" onClick={() => setConflictDialog(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="dialog-btn dialog-btn-primary" onClick={confirmConflict}>
+                    Switch
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </PageTransition>
   );
 };

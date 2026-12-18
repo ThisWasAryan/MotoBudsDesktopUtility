@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cvBudItem"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/size_166dp"
+    android:layout_margin="6dp"
+    android:backgroundTint="@color/dynamic_surface_container"
+    app:cardCornerRadius="@dimen/size_16dp"
+    app:cardElevation="2dp"
+    app:strokeColor="@color/dynamic_border"
+    app:strokeWidth="1dp">
+    <RelativeLayout
+        android:gravity="center"
+        android:background="@color/dynamic_surface_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <com.motorola.motobuds.layouts.MotoBudsImageView
+            android:id="@+id/img_bud"
+            android:layout_width="@dimen/size_104dp"
+            android:layout_height="@dimen/size_104dp"
+            android:scaleType="centerInside"
+            android:layout_centerHorizontal="true"
+            android:contentDescription="@null"/>
+        <TextView
+            android:textStyle="bold"
+            android:textColor="@color/dynamic_on_surface"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:id="@+id/tv_bud_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="2"
+            android:layout_below="@+id/img_bud"
+            android:layout_centerHorizontal="true"
+            android:fontFamily="@font/rookery_new_regular"
+            android:layout_marginHorizontal="@dimen/margin_8dp"/>
+    </RelativeLayout>
+</androidx.cardview.widget.CardView>

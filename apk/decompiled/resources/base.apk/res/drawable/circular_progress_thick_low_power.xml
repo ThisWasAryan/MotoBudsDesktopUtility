@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape
+            android:shape="ring"
+            android:useLevel="false"
+            android:innerRadius="15.5dp"
+            android:thickness="4.5dp">
+            <solid android:color="@color/widget_circular_track_low_power"/>
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <rotate
+            android:fromDegrees="270"
+            android:toDegrees="270">
+            <shape
+                android:shape="ring"
+                android:useLevel="true"
+                android:innerRadius="15.5dp"
+                android:thickness="4.5dp">
+                <solid android:color="#ffffffff"/>
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

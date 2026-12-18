@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:tag="layout/medium_anc_transparency_selected_0"
+    android:background="@drawable/widget_bg_dark"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:weightSum="10">
+    <LinearLayout
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:weightSum="5"
+        android:layout_weight="6">
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:src="@drawable/background_transparency_unselected"
+            android:layout_weight="4"/>
+    </LinearLayout>
+    <LinearLayout
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="4">
+        <TextView
+            android:textSize="@dimen/widget_size_11sp"
+            android:textColor="@color/black"
+            android:gravity="center"
+            android:id="@+id/text_widget_anc_status"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:text="@string/transparency"
+            android:maxLines="2"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tutorial_nav_graph"
+    app:startDestination="@+id/fragment_device_paired_set_up">
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.DevicePairedSetUpFragment"
+        android:id="@+id/fragment_device_paired_set_up">
+        <argument
+            android:name="paired_device_details"
+            app:argType="com.motorola.motobuds.data.BTDeviceDetails"/>
+        <action
+            android:id="@+id/action_devicePairedSetUp_to_setup"
+            app:destination="@+id/fragment_setup"/>
+    </fragment>
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.SetUpFragment"
+        android:id="@+id/fragment_setup">
+        <action
+            android:id="@+id/action_setup_to_tutorialContainer"
+            app:destination="@+id/fragment_tutorial_container"/>
+    </fragment>
+    <fragment
+        android:name="com.motorola.motobuds.ui.fragment.TutorialContainerFragment"
+        android:id="@+id/fragment_tutorial_container">
+        <argument
+            android:name="device_details"
+            app:argType="com.motorola.motobuds.data.BTDeviceDetails"/>
+    </fragment>
+</navigation>

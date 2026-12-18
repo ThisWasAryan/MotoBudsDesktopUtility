@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MotoCta.Dialog.Advance.DayNight" parent="@style/Base.MotoCta.Dialog.Advance">
+    </style>
+    <style name="MotoCta.Dialog.Full.DayNight" parent="@style/Base.MotoCta.Dialog.Full">
+    </style>
+    <style name="Theme.Material3.DayNight.NoActionBar" parent="@style/Theme.Material3.Dark.NoActionBar">
+    </style>
+    <style name="Theme.MotoBuds" parent="@style/Theme.MotoBuds.Dark">
+    </style>
+    <style name="Theme.MotoBuds.Dark" parent="@style/Theme.Material3.Light.NoActionBar">
+        <item name="android:colorBackground">@color/sensi_dark_background</item>
+        <item name="android:textColorPrimary">@color/selector_text_color_primary</item>
+        <item name="android:textColorSecondary">@color/selector_text_color_secondary</item>
+        <item name="android:textViewStyle">@style/Widget.MotoBuds.TextView</item>
+        <item name="android:shadowColor">@color/sensi_dark_shadow</item>
+        <item name="android:popupMenuStyle">@style/CustomPopupMenu</item>
+        <item name="android:alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="android:fontFamily">@font/rookery_new</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:statusBarColor">@color/sensi_dark_surface</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">3</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="blackTintColor">@android:color/white</item>
+        <item name="bottomSheetDialogTheme">@style/CustomBottomSheetDialogTheme</item>
+        <item name="card_gray">@color/card_btn_gray</item>
+        <item name="collapsingToolbarLayoutLargeSize">@dimen/size_180dp</item>
+        <item name="colorError">@color/sensi_dark_error</item>
+        <item name="colorErrorContainer">@color/sensi_dark_errorContainer</item>
+        <item name="colorOnBackground">@color/sensi_dark_onBackground</item>
+        <item name="colorOnError">@color/sensi_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/sensi_dark_onErrorContainer</item>
+        <item name="colorOnMainPage">@color/spatial_dark_color</item>
+        <item name="colorOnPrimary">@color/sensi_dark_onPrimary</item>
+        <item name="colorOnPrimaryContainer">@color/sensi_dark_onPrimaryContainer</item>
+        <item name="colorOnSecondary">@color/sensi_dark_onSecondary</item>
+        <item name="colorOnSecondaryContainer">@color/sensi_dark_onSecondaryContainer</item>
+        <item name="colorOnSurface">@color/sensi_dark_onSurface</item>
+        <item name="colorOnSurfaceInverse">@color/sensi_dark_inverseOnSurface</item>
+        <item name="colorOnSurfaceVariant">@color/sensi_dark_onSurfaceVariant</item>
+        <item name="colorOnTertiary">@color/sensi_dark_onTertiary</item>
+        <item name="colorOnTertiaryContainer">@color/sensi_dark_onTertiaryContainer</item>
+        <item name="colorOutline">@color/sensi_dark_outline</item>
+        <item name="colorOutlineVariant">@color/sensi_dark_outlineVariant</item>
+        <item name="colorPrimary">@color/sensi_dark_primary</item>
+        <item name="colorPrimaryContainer">@color/sensi_dark_primaryContainer</item>
+        <item name="colorPrimaryInverse">@color/sensi_dark_inversePrimary</item>
+        <item name="colorSecondary">@color/sensi_dark_secondary</item>
+        <item name="colorSecondaryContainer">@color/sensi_dark_secondaryContainer</item>
+        <item name="colorSurface">@color/sensi_dark_surface</item>
+        <item name="colorSurfaceBright">@color/sensi_dark_SurfaceBright</item>
+        <item name="colorSurfaceContainer">@color/sensi_dark_surfaceContainer</item>
+        <item name="colorSurfaceContainerHighest">@color/sensi_dark_surfaceContainerHighest</item>
+        <item name="colorSurfaceContainerLow">@color/sensi_dark_surfaceContainerLow</item>
+        <item name="colorSurfaceInverse">@color/sensi_dark_inverseSurface</item>
+        <item name="colorSurfaceVariant">@color/sensi_dark_surfaceVariant</item>
+        <item name="colorTertiary">@color/sensi_dark_tertiary</item>
+        <item name="colorTertiaryContainer">@color/sensi_dark_tertiaryContainer</item>
+        <item name="fontFamily">@font/rookery_new</item>
+        <item name="itemBackground">@color/sensi_dark_surfaceContainerLow</item>
+        <item name="materialAlertDialogTheme">@style/AlertDialogTheme</item>
+        <item name="popupMenuStyle">@style/CustomPopupMenu</item>
+    </style>
+</resources>

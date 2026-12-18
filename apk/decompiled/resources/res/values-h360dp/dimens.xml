@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="cta_adv_dialog_title_padding_top">24dp</dimen>
+    <dimen name="cta_adv_dialog_title_text_size">24sp</dimen>
+    <dimen name="cta_dialog_button_message_margin_bottom">12dp</dimen>
+    <dimen name="cta_dialog_button_message_margin_top">12dp</dimen>
+    <dimen name="cta_dialog_button_message_text_size">14dp</dimen>
+    <dimen name="cta_dialog_message_text_size1">14sp</dimen>
+    <dimen name="cta_dialog_title_text_size">36dp</dimen>
+    <dimen name="cta_dialog_title_text_size_max">36dp</dimen>
+    <dimen name="cta_dialog_title_text_size_min">20dp</dimen>
+</resources>

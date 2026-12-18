@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item
+                android:gravity="center"
+                android:height="@dimen/size_48dp"
+                android:width="@dimen/size_48dp"
+                android:drawable="@drawable/enabled_toggle_icon"/>
+        </layer-list>
+    </item>
+    <item android:state_checked="false">
+        <layer-list>
+            <item
+                android:gravity="center"
+                android:height="@dimen/size_48dp"
+                android:width="@dimen/size_48dp"
+                android:drawable="@drawable/disabled_toggle_icon"/>
+        </layer-list>
+    </item>
+</selector>

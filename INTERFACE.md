@@ -25,7 +25,7 @@ Any new or modified UI components must bind to the values exported by `useDevice
 * `reconnectStatus` (string: 'idle' | 'dropping' | 'reconnecting' | 'success'): The state machine for codec reconnection UI sequences.
 * `name` & `modelId` (string): Hardware identifiers.
 * `battery`: Object containing `left`, `right`, and `case` percentages (0-100), as well as charging booleans (`chargingL`, `chargingR`, `chargingCase`, `inCaseL`, `inCaseR`).
-* `ancMode` (number): Active Noise Cancellation state (0 = Off, 1 = ANC, 2 = Transparency).
+* `ancMode` & `ancSubMode` (numbers): Noise control state. Adaptive is `[1, 1]`, standard noise cancellation is `[1, 3]`, transparency is `[2, 0]`, and off is `[0, 0]`.
 * `gameMode` (boolean): Low-latency gaming mode.
 * `hiRes` (boolean): LDAC / LHDC Hi-Res audio toggle.
 * `volBoost` (boolean): Artificial volume booster.
@@ -53,14 +53,16 @@ When binding click handlers in your UI components, use these exposed setters. No
 
 ## Component Structure
 
-The current app utilizes a framer-motion powered single-page architecture:
-* `App.tsx`: The root orchestrator. It manages the connection screen, IPC routing, and dynamically mounts sub-components based on `currentView`.
-* `MainDashboard.tsx`: The primary hero screen featuring the device artwork, live battery pods, ANC sliders, and an in-ear status indicator (an `Ear` icon next to the left/right label). **Design Constraint:** The battery charging icon (`Zap`) must be placed in the card header mutually exclusively with the `Ear` icon, because an earbud cannot be charging in the case and physically in-ear simultaneously. Do not place the charging icon next to the battery percentage.
-* `SoundMenu.tsx`: A sub-menu containing detailed toggles (Spatial Audio, Game Mode, Hi-Res, Volume Boost) and a navigation link to the custom Equalizer.
-* `Equalizer.tsx`: The 10-band custom graphic equalizer UI. Features preset options (Flat, Bass Boost, Treble Boost, Classical, Electronic, Acoustic, Vocal) alongside a "Custom EQ" mode. When in Custom EQ mode, users can adjust individual frequency bands or use global Bass/Treble macro sliders that apply a scaled curve to the lower/upper frequencies.
-* `MoreMenu.tsx`: A settings hub serving as the third main navigation tab. Contains the `In-Ear Detection` toggle, and navigation cards routing to `Fit Test` and `Find My Device`.
+The connected experience uses a framer-motion dashboard with optional detail views:
+* `App.tsx`: The root orchestrator. It manages the connection screen, IPC routing, and mounts the connected dashboard or a focused detail view based on `currentView`.
+* `OverviewPanel.tsx`: The primary dashboard. It shows device identity, live battery pods, ANC, inline EQ faders and presets, common audio and preference toggles, quick gesture setup, fit test action, and Find My Device controls. Keep frequent actions on this dashboard; reserve detail views for deeper workflows.
+* `MainDashboard.tsx`: The floating disconnect control. Battery and device telemetry belong to `OverviewPanel.tsx`.
+* `SoundMenu.tsx`: A focused detail view for the full set of sound controls and a navigation link to the custom Equalizer.
+* `Equalizer.tsx`: The full 10-band graphic equalizer. Features preset options alongside a "Custom EQ" mode. It also offers Bass/Treble macro sliders for shaping groups of bands.
+* `MoreMenu.tsx`: A detail settings hub with remaining device and app preferences.
+* `FitTest.tsx`: Detailed acoustic seal diagnostics. The dashboard can start a quick test directly.
 * `FindMyDevice.tsx`: A menu for locating misplaced earbuds. Contains logic to check `physicallyInEarL` and `physicallyInEarR` to display a warning modal before triggering the loud ring sound. It utilizes the `setFmd` action to start/stop the ringing individually.
-* `Gestures.tsx`: A panel for customizing tap actions (Double Tap, Triple Tap, Press and Hold) for the left and right earbuds independently. Implements UI constraints to ensure Voice Assistant (4) and Noise Control (10) cannot be active on the same earbud simultaneously.
+* `Gestures.tsx`: Full gesture configuration for both earbuds. The dashboard provides quick setup for advertised gesture types. Both views must prevent Voice Assistant (4) and Noise Control (10) from being assigned to the same earbud.
 
 ### Designing New Components
 If you decide to rewrite the UI (e.g., switching from Skeuomorphism to Flat Material Design):

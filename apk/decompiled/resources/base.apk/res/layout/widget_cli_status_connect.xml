@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="start|center_vertical"
+    android:tag="layout/widget_cli_status_connect_0"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/cli_app_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:src="@drawable/cli_app_icon"
+        android:layout_alignParentStart="true"/>
+    <ImageView
+        android:id="@+id/oboe_cli_app_icon"
+        android:visibility="gone"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:src="@drawable/oboe_cli_app_icon"
+        android:layout_alignParentStart="true"/>
+    <TextView
+        android:textSize="12sp"
+        android:textColor="#ffffff"
+        android:id="@+id/text_connection_status_connect"
+        android:layout_width="wrap_content"
+        android:layout_height="28dp"
+        android:text="@string/connected"
+        android:fontFamily="@font/rookery_new_regular"
+        android:layout_alignParentEnd="true"/>
+</RelativeLayout>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/size_24dp"/>
+            <solid android:color="@color/user_rating_button_outline"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/size_24dp"/>
+            <solid android:color="@color/button_dialog_pressed_state_colour"/>
+        </shape>
+    </item>
+</layer-list>

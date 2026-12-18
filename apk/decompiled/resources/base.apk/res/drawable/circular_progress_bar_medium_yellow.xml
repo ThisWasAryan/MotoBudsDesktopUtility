@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape
+            android:shape="ring"
+            android:useLevel="false"
+            android:innerRadius="44dp"
+            android:thickness="6dp">
+            <solid android:color="@color/widget_progress_bar_bg"/>
+        </shape>
+    </item>
+    <item>
+        <shape
+            android:shape="ring"
+            android:useLevel="true"
+            android:innerRadius="44dp"
+            android:thickness="6dp">
+            <solid android:color="#ed9a00"/>
+        </shape>
+    </item>
+</layer-list>

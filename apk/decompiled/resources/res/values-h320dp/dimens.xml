@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="cta_dialog_button_margin_bottom">16dp</dimen>
+</resources>

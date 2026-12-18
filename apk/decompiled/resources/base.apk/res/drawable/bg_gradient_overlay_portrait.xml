@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:height="916dp"
+    android:width="412dp"
+    android:viewportWidth="412"
+    android:viewportHeight="916">
+    <path
+        android:fillColor="@drawable/_bg_gradient_overlay_portrait__0_res_0x7f080008"
+        android:pathData="M0,0h412v916h-412z"/>
+</vector>

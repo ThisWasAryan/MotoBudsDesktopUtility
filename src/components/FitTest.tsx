@@ -1,12 +1,14 @@
 import { useDeviceStore } from '../store/useDeviceStore';
-import { Play, Loader2, AlertCircle } from 'lucide-react';
+import { Play, Loader2, AlertCircle, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import leftBud from '../assets/left_bud.png';
 import rightBud from '../assets/right_bud.png';
+import { PageTransition } from './PageTransition';
+import { SubviewStatusBar } from './SubviewStatusBar';
 import './FitTest.css';
 
 export const FitTest = () => {
-  const { physicallyInEarL, physicallyInEarR, fitTestRunning, fitTestResultL, fitTestResultR } = useDeviceStore();
+  const { physicallyInEarL, physicallyInEarR, fitTestRunning, fitTestResultL, fitTestResultR, goBack } = useDeviceStore();
 
   const startTest = async () => {
     if (!physicallyInEarL || !physicallyInEarR) return;
@@ -36,16 +38,13 @@ export const FitTest = () => {
   };
 
   return (
-    <motion.div 
-      className="right-content ft-container"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-    >
+    <PageTransition className="right-content ft-container">
       <div className="page-header">
-        <h1 className="page-title">Fit test</h1>
-        <p className="page-subtitle">Ensure excellent audio quality and noise control by making sure your Moto Buds fit properly</p>
+        <button type="button" className="subview-back-btn" onClick={goBack}>
+          <ChevronLeft size={14} />
+          <span>Back</span>
+        </button>
+        <h1 className="page-title">Fit Test</h1>
       </div>
 
       <div className="fit-test-content-area">
@@ -165,6 +164,8 @@ export const FitTest = () => {
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+
+      <SubviewStatusBar />
+    </PageTransition>
   );
 };

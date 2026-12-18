@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="18dp"
+    android:width="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <path
+        android:fillColor="@color/button_dialog_pressed_state_text_colour"
+        android:pathData="M7.125,2.25C7.125,1.836 7.461,1.5 7.875,1.5H10.125C10.539,1.5 10.875,1.836 10.875,2.25V2.625H7.125V2.25ZM13.5,4.5C13.5,3.672 12.828,3 12,3H6C5.172,3 4.5,3.672 4.5,4.5V15C4.5,15.828 5.172,16.5 6,16.5H12C12.828,16.5 13.5,15.828 13.5,15V4.5ZM6,4.5H12V15H6V4.5Z"
+        android:fillType="evenOdd"/>
+</vector>

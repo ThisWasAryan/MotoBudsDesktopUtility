@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="layout/layout_buds_gesture_0"
+    android:background="@color/dynamic_surface"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <com.motorola.motobuds.layouts.MotoBudsAnimationView
+        android:layout_gravity="center"
+        android:id="@+id/av_bud"
+        android:layout_width="166dp"
+        android:layout_height="166dp"
+        android:layout_marginTop="@dimen/margin_20dp"
+        android:scaleX="-1"
+        android:backgroundTint="@color/dynamic_surface"
+        app:anim_type="gesture_left"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
+</androidx.constraintlayout.widget.ConstraintLayout>

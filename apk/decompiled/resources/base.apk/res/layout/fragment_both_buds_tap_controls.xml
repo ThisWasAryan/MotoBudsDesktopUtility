@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="layout/fragment_both_buds_tap_controls_0"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/size_40dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <com.motorola.motobuds.layouts.CustomSwitchCardView
+            android:id="@+id/cv_long_tap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/size_12dp"
+            android:layout_marginHorizontal="@dimen/size_20dp"
+            app:sub_title_text="@string/live_translation"
+            app:title_text="@string/long_tap_title"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
