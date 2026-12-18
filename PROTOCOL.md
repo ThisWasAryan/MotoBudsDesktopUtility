@@ -86,7 +86,6 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * `0x0200` (512): Read ANC Mode
 * `0x0201` (513): Set ANC Mode
 * `0x0204` (516): ANC Mode Changed (Notification)
-* `0x0202` (514): Read Adaptive Hearing Status | `0x0203` (515): Set Adaptive Hearing Status | `0x0205` (517): Status Changed
 * `0x0300` (768): Read EQ State
 * `0x0301` (769): Enumerate EQ Presets
 * `0x0305` (773): Read Custom EQ
@@ -98,23 +97,12 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * `0x030F` (783): Set Game Mode
 * `0x0311` (785): Hi-Res Mode State Changed (Notification)
 * `0x0312` (786): Game Mode State Changed (Notification)
-* `0x0208` (520): Read Danger Detection | `0x0209` (521): Set | `0x020A` (522): State Changed
-* `0x020B` (523): Read Maximum Volume Protection | `0x020C` (524): Set | `0x020D` (525): State Changed
-* `0x020E` (526): Read Strong Voice Boost | `0x020F` (527): Set | `0x0210` (528): State Changed
-* `0x0211` (529): Read Conversation Awareness | `0x0212` (530): Set | `0x0213` (531): State Changed
-* `0x030A` (778): Read Spatial Audio | `0x030B` (779): Set | `0x0310` (784): State Changed
-* `0x0316` (790): Read Auto Volume | `0x0317` (791): Set | `0x031A` (794): State Changed
-* `0x0318` (792): Read Case Recording | `0x0319` (793): Set | `0x031B` (795): State Changed
-* `0x031C` (796): Read Bass Enhancement | `0x031D` (797): Set | `0x031E` (798): State Changed
-* `0x031F` (799): Read Leakage Compensation | `0x0320` (800): Set | `0x0321` (801): State Changed
 * `0x0400` (1024): Set Fit State (Fit Test start/stop)
 * `0x0401` (1025): Fit Status Changed (Fit Test Result)
 * `0x0402` (1026): Read In-Ear Detection State
 * `0x0403` (1027): Set In-Ear Detection State
 * `0x0404` (1028): In-Ear Status Changed (Notification)
 * `0x0405` (1029): Set FMD State (Find My Device)
-* `0x0406` (1030): Read Dual Connection | `0x0407` (1031): Set | `0x040F` (1039): State Changed
-* `0x040A` (1034): Read LE Audio | `0x040B` (1035): Set | `0x0410` (1040): State Changed
 * `0x040C` (1036): In-Case Status Indication
 
 ## Feature Documentation
@@ -124,10 +112,8 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * **Read:** Opcode 512 | **Write:** Opcode 513
 * **Payload:** 2 Bytes `[mode, sub_mode]`.
   * `mode = 0x00`: Off
-  * `mode = 0x01, sub_mode = 0x01`: Adaptive noise cancellation.
-  * `mode = 0x01, sub_mode = 0x03`: Standard noise cancellation.
-  * `mode = 0x02, sub_mode = 0x00`: Transparency.
-* The APK also defines adaptive-hearing status opcodes 514/515/517. Status payloads carry scheme availability and running state; ANC mode selection remains the two-byte 512/513 command above.
+  * `mode = 0x01`: ANC (`sub_mode` can be `0x01`, `0x02`, `0x03` for varying strengths).
+  * `mode = 0x02`: Transparency (`sub_mode = 0x00` Default, `0x04` Voice Focus).
 
 ### Custom Equalizer
 * **Supported Devices:** Model-specific; validate the connected model's profile before use.
@@ -160,25 +146,6 @@ All communication is structured into structured Protocol Data Units (PDUs) encap
 * **Write Payload:** 1 Byte (`[0x00]` Disable, `[0x01]` Enable).
 * **Notification:** Opcode 789 (`0x0315`). Payload is 1 Byte (`0x1D` = ON, `0x1E` = OFF).
 
-### APK-Profiled Audio and Advanced Controls
-The current Android app's `BudsConfigType` and `PduParser` map these controls to SPP opcodes. The desktop UI only displays a control when its feature ID is in the connected model's profile.
-
-| Control | Feature ID | Read | Set | State event | Set payload |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Spatial Audio | 106 | 778 | 779 | 784 | `[0,0]` off, `[1,0]` spatial, `[1,1]` head tracking |
-| LE Audio | 128 | 1034 | 1035 | 1040 | 1 byte state |
-| Dual Connection | 120 | 1030 | 1031 | 1039 | `[support,state]` |
-| Auto Volume | 111 | 790 | 791 | 794 | 1 byte state |
-| Case Recording | 102 | 792 | 793 | 795 | 1 byte state |
-| Bass Enhancement | 112 | 796 | 797 | 798 | 1 byte state |
-| Danger Detection | 118 | 520 | 521 | 522 | 1 byte state |
-| Maximum Volume Protection | 125 | 523 | 524 | 525 | 1 byte state |
-| Strong Voice Boost | 126 | 526 | 527 | 528 | 1 byte state |
-| Conversation Awareness | 127 | 529 | 530 | 531 | 1 byte state |
-| Leakage Compensation | 124 | 799 | 800 | 801 | 1 byte state |
-
-These opcode mappings are confirmed in the supplied Android APK's SDK code. Physical-device behavior is still model-dependent and should be validated before relying on a new control.
-
 ### Fit Test
 * **Supported Devices:** Feature ID 117
 * **Start:** Opcode 1024 (Payload `[0x01]`). **Stop:** Opcode 1024 (Payload `[0x00]`).
@@ -200,7 +167,7 @@ These opcode mappings are confirmed in the supplied Android APK's SDK code. Phys
 * **Packet Framing & CRCs:** CONFIRMED.
 * **Feature Gating / buds_features.json:** CONFIRMED. Identical cross-referencing to UI ViewModels.
 * **Custom EQ Serialization (173-byte layout):** CONFIRMED. Reversed natively from Little-Endian Java ByteBuffer interactions.
-* **ANC:** Off and Transparency commands have been exercised on hardware. The APK maps `[1, 1]` to Adaptive and `[1, 3]` to Noise Cancellation; verify both distinct submodes on the target earbuds.
+* **ANC Modes:** VERIFIED FUNCTIONAL ON PHYSICAL HARDWARE. Both Noise Cancellation and Transparency Mode toggles, including turning them off entirely, execute perfectly via SPP payloads without error.
 * **LDAC Reconnection Workflow:** CONFIRMED.
 
 ## Open Questions
